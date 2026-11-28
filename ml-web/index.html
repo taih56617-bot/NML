@@ -1904,6 +1904,16 @@
 
       var healthState = null;
       var lastNodeSummary = null;
+      function updateHealthOverview(){
+        var state = healthState === true ? "服务在线" : (healthState === false ? "服务离线" : "正在检查服务");
+        var count = nodesOnlineCnt + "/" + nodesTotalCnt;
+        var info = document.getElementById("atkInfo");
+        if(info) info.textContent = state + " · 节点 " + count + " 在线";
+        var line = document.getElementById("nodeMetricLine");
+        if(line) line.textContent = state + " · 节点 " + count + " 在线";
+        var metric = document.getElementById("metricNodes");
+        if(metric) metric.textContent = count;
+      }
       function setBackendBadge(ok, label){
         var el=document.getElementById("backendBadge");
         if(el){ el.textContent=label; el.style.color=ok ? "#00ff9d" : "#ff2a5f"; }
@@ -1913,6 +1923,7 @@
           setBackendBadge(false,"请从服务器打开页面");
           if(healthState !== false) atkPushLog("请通过服务器地址打开页面，不能直接打开本地 HTML 文件");
           healthState=false;
+          updateHealthOverview();
           return;
         }
         fetch(API+"/api/health", {cache:"no-store"}).then(function(r){
@@ -1923,12 +1934,14 @@
           if(healthState !== true) atkPushLog("后端健康检查通过："+API);
           healthState = true;
           setBackendBadge(true,"后端在线");
+          updateHealthOverview();
         }).catch(function(err){
           if(healthState !== false) atkPushLog("后端连接异常："+String(err.message||err)+"（"+API+"）");
           healthState = false;
           setBackendBadge(false,"后端离线");
           realNodes=[];
           renderNodes({});
+          updateHealthOverview();
         });
       }
       function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
@@ -2251,6 +2264,7 @@
             var map={}; realNodes=[];
             d.nodes.forEach(function(n){ if(n&&n.ip){ realNodes.push({name:n.name||n.ip,ip:n.ip}); map[n.ip]={status:n.status, procs:n.procs, cores:n.cpu_cores, load:n.load1, mem_u:n.mem_used_mb, mem_t:n.mem_total_mb}; } });
             renderNodes(map);
+            updateHealthOverview();
             var summary=nodesOnlineCnt+"/"+nodesTotalCnt;
             if(summary!==lastNodeSummary){ atkPushLog("节点在线："+summary); lastNodeSummary=summary; }
           } else if(healthState === true) throw new Error("节点数据格式不正确");
@@ -2258,20 +2272,10 @@
             if(healthState !== true) return;
             realNodes=[];
             renderNodes({});
+            updateHealthOverview();
             if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
           });
         }, 2000);
-        setInterval(function(){
-          if(healthState !== true) return;
-          fetch(API+"/api/status", {cache:"no-store"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
-            if(healthState !== true) return;
-            if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
-            window.nmlStatusErrorShown=false;
-            updateStatusUI(d);
-          }).catch(function(err){
-            if(healthState === true && !window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
-          });
-        }, 1000);
       });
 
       // 大脑状态面板：每 2.5 秒轮询 /api/brain_state（免鉴权），自动刷新
