@@ -2166,12 +2166,12 @@
 
       // 停止扫描：结束 masscan 进程 + Scanning=false + cancel 扫描 goroutine
       document.getElementById("btnStopScan").onclick = function(){
-        stopScanPoll();
         atkPushLog("正在停止扫描…");
         fetch(API+"/api/reflectors/stop_scan",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
           if(!d || d.stopped !== true) throw new Error("后端未确认停止");
+          stopScanPoll();
           atkPushLog("<b style='color:#00ff9d'>扫描已停止</b>（后端已确认）");
-        }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>停止扫描请求异常</b>"); });
+        }).catch(function(err){ atkPushLog("<b style='color:#ff2a5f'>停止扫描请求失败：</b>"+escHtml(String(err.message||err))); });
       };
 
       // 实时刷新：状态 + 倒计时 + 4 面板真实数据
