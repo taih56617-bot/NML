@@ -472,44 +472,35 @@
       border-color: var(--purple);
       color: #e299ff;
     }
-    /* ===== 手机端响应式布局 ===== */
-  @media (max-width: 768px) {
-    /* 表单行改为竖排堆叠 */
-    .center-form-slot,
-    .center-form-slot div[id],
-    div[style*="display:flex"] {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      flex: none !important;
-      width: 100% !important;
+    /* NML mobile layout v3: each region participates in document flow. */
+    @media (max-width: 768px) {
+      html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+      body { display: block; padding: 12px; }
+      header h1 { font-size: clamp(17px, 5vw, 24px); letter-spacing: 2px; overflow-wrap: anywhere; }
+      header .sub-title { font-size: 10px; letter-spacing: 1px; overflow-wrap: anywhere; }
+      .main-grid { display: flex; flex-direction: column; gap: 16px; margin: 16px 0; min-height: 0; }
+      .side-col, .center-stage { width: 100%; min-width: 0; min-height: 0; flex: none; }
+      .side-col { gap: 14px; }
+      .panel { flex: none !important; min-width: 0; overflow-wrap: anywhere; }
+      .node-list { max-height: 280px; flex: none; }
+      .node-top { gap: 8px; }
+      .node-ip { overflow-wrap: anywhere; text-align: right; }
+      .log-box { flex: none; min-height: 110px; max-height: 220px; overflow-y: auto; font-size: 12px; }
+      .canvas-wrapper { flex: none; height: 220px; min-height: 220px; }
+      .stage-hud { width: min(100%, 360px); white-space: normal; padding: 7px 10px; }
+      .stage-desc { overflow-wrap: anywhere; }
+      .center-form-slot { height: auto; min-height: 0; width: 100%; padding: 12px; }
+      .center-form-slot > div[style*="display:flex"] { flex-wrap: wrap; align-items: stretch !important; gap: 8px !important; }
+      .center-form-slot .param-row { flex: 1 1 100% !important; width: 100%; min-width: 0; }
+      .center-form-slot input, .center-form-slot textarea, .center-form-slot select { width: 100%; min-width: 0; min-height: 40px; font-size: 16px; }
+      .param-box, #brainChatInput { max-width: 100%; }
+      #brainChatBox, #brainCurGoal, #brainCurProg, #brainToolHist, #brainWorkflow { overflow-wrap: anywhere; }
+      footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 12px; }
+      footer .btn { min-width: 0; width: 100%; padding: 11px 5px; font-size: 12px; letter-spacing: 0; white-space: normal; }
     }
-    .param-row {
-      flex: none !important;
-      width: 100% !important;
-      margin-bottom: 10px !important;
-    }
-    /* 输入控件变大, 适合手指点 */
-    .param-box, .center-form-slot input, .center-form-slot select, .center-form-slot textarea {
-      font-size: 16px !important;
-      padding: 12px !important;
-      min-height: 44px !important;
-    }
-    .param-row label { font-size: 14px !important; }
-    /* 按钮变大换行 */
-    footer { flex-wrap: wrap !important; gap: 10px !important; }
-    footer .btn { font-size: 16px !important; padding: 14px 16px !important; width: 100% !important; }
-    /* 中央动画舞台缩小, 给表单让空间 */
-    .stage, .stage-hud { max-height: 200px !important; }
-    .stage-title { font-size: 14px !important; }
-    .stage-desc { font-size: 12px !important; }
-    /* 面板和日志堆叠占满宽度 */
-    .panel, .node-item, .log-box { width: 100% !important; min-width: 0 !important; }
-    .log-box { font-size: 13px !important; min-height: 120px !important; }
-    /* 整体内边距收紧 */
-    body { padding: 8px !important; }
-  }
+    @media (max-width: 360px) { footer { grid-template-columns: 1fr; } }
 </style>
-<style>body{background:#000!important;min-height:100vh!important;overflow:auto!important;padding-bottom:50px!important;} .center-form-slot{height:auto!important;min-height:100%!important;padding-bottom:20px!important;} .param-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;width:100%!important;margin-bottom:12px!important;flex:none!important;} .param-row label{width:100%!important;margin-bottom:4px!important;display:block!important;text-align:left!important;} .param-row input,.param-row select,.param-row textarea{width:100%!important;box-sizing:border-box!important;display:block!important;}</style><style>.param-row{display:block!important;width:100%!important;margin-bottom:15px!important;height:auto!important;} .param-row input,.param-row select,.param-row textarea{width:100%!important;display:block!important;box-sizing:border-box!important;margin-top:5px!important;} .center-stage,.canvas-wrapper{height:auto!important;min-height:100%!important;} body{background:#000!important;overflow-y:auto!important;}</style></head>
+</head>
 <body>
 
   <div class="corner-bracket cb-tl"></div>
@@ -554,7 +545,6 @@
         <canvas id="holoCanvas"></canvas>
         <div class="stage-hud">
           <div class="stage-title" id="hudStageTitle">LEVEL 01 / 07 // 等离子脉冲奇点</div>
-          tool: "run_shell",
           <div class="stage-desc" id="hudStageDesc">高能等离子电弧 + 反向能量弧与双层微刻度内环</div>
         </div>
       </div>
@@ -2325,4 +2315,3 @@
   </script>
 </body>
 </html>
-<style>@media (max-width: 768px) { body { zoom: 0.45; } }</style>
