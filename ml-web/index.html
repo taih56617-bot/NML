@@ -1864,9 +1864,18 @@
       var healthState = null;
       var lastNodeSummary = null;
       var healthRequestPending = false;
+      var statusApiState = null, nodesApiState = null;
       function setBackendBadge(ok, label){
         var el=document.getElementById("backendBadge");
         if(el){ el.textContent=label; el.style.color=ok ? "#00ff9d" : "#ff2a5f"; }
+      }
+      function refreshBackendBadge(){
+        if(healthState !== true){ setBackendBadge(false,"后端离线"); return; }
+        if(statusApiState === false && nodesApiState === false) setBackendBadge(false,"状态/节点接口异常");
+        else if(statusApiState === false) setBackendBadge(false,"状态接口异常");
+        else if(nodesApiState === false) setBackendBadge(false,"节点接口异常");
+        else if(statusApiState === null || nodesApiState === null) setBackendBadge(true,"后端在线 · 接口检查中");
+        else setBackendBadge(true,"后端在线");
       }
       function checkBackendHealth(){
         if(healthRequestPending) return;
@@ -1887,10 +1896,11 @@
           if(!body.trim()) throw new Error("健康接口返回空内容");
           if(healthState !== true) atkPushLog("后端健康检查通过："+API);
           healthState = true;
-          setBackendBadge(true,"后端在线");
+          refreshBackendBadge();
         }).catch(function(err){
           if(healthState !== false) atkPushLog("后端连接异常："+String(err.message||err)+"（"+API+"）");
           healthState = false;
+          statusApiState = null; nodesApiState = null;
           setBackendBadge(false,"后端离线");
           realNodes=[];
           renderNodes({}, "后端离线");
@@ -2283,6 +2293,7 @@
           var nodesTimeout=setTimeout(function(){nodesController.abort();}, 4000);
           fetch(API+"/api/nodes", {cache:"no-store", signal:nodesController.signal}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
           if(d && Array.isArray(d.nodes) && healthState === true){
+            nodesApiState=true; refreshBackendBadge();
             var map=Object.create(null); realNodes=[];
             d.nodes.forEach(function(n){ if(n&&n.ip){ realNodes.push({name:n.name||n.ip,ip:n.ip}); map[n.ip]={status:n.status, procs:n.procs, cores:n.cpu_cores, load:n.load1, mem_u:n.mem_used_mb, mem_t:n.mem_total_mb}; } });
             renderNodes(map);
@@ -2291,6 +2302,7 @@
           } else if(healthState === true) throw new Error("节点数据格式不正确");
           }).catch(function(err){
             if(healthState !== true) return;
+            nodesApiState=false; refreshBackendBadge();
             realNodes=[];
             renderNodes({}, "节点接口异常");
             if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
@@ -2307,10 +2319,12 @@
             if(!d || typeof d !== "object" || typeof d.running !== "boolean") throw new Error("状态数据格式不正确");
             try { updateStatusUI(d); }
             catch(err){ throw new Error("状态显示异常："+String(err.message||err)); }
+            statusApiState=true; refreshBackendBadge();
             if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
             window.nmlStatusErrorShown=false;
           }).catch(function(err){
             if(healthState === true){
+              statusApiState=false; refreshBackendBadge();
               setStatusUnavailable();
               if(!window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
             }
