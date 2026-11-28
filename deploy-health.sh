@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/622562ffaf78b0310c261e00cf9417bdb8f18afc/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/79e7731d936eb945dcdc182ac801227377b89194/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
@@ -55,4 +55,4 @@ else
 fi
 rm -f "$brain_tmp"
 trap - ERR
-printf '验证通过：健康、状态、节点接口可用，手机布局及停止操作与大脑状态容错修正版已加载；%s。备份：%s\n' "$brain_result" "$backup"
+printf '验证通过：健康、状态、节点接口可用，手机布局、状态反馈及探测按钮修正版已加载；%s。备份：%s\n' "$brain_result" "$backup"
