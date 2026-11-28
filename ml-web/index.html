@@ -1824,7 +1824,7 @@
       var realNodes = [];
       // 节点在线统计（供 badges / metricNodes 使用）
       var nodesOnlineCnt = 0, nodesTotalCnt = 0;
-      function renderNodes(statusMap){
+      function renderNodes(statusMap, emptyState){
         var list = document.getElementById("nodeList");
         list.innerHTML = "";
         var online = 0, total = 0;
@@ -1850,9 +1850,15 @@
             "<div class='node-bar-bg'><div class='node-bar-fill' style='width:" + (active?90:(offline?6:20)) + "%'></div></div>";
           list.appendChild(div);
         }
+        if(total === 0){
+          var empty=document.createElement("div");
+          empty.className="node-item";
+          empty.textContent=emptyState || "暂无节点数据";
+          list.appendChild(empty);
+        }
         nodesOnlineCnt = online; nodesTotalCnt = total;
         var badge = document.getElementById("nodeBadge");
-        if (badge) badge.innerText = online + "/" + total + " 台在线";
+        if (badge) badge.innerText = emptyState || online + "/" + total + " 台在线";
       }
 
       var healthState = null;
@@ -1887,7 +1893,7 @@
           healthState = false;
           setBackendBadge(false,"后端离线");
           realNodes=[];
-          renderNodes({});
+          renderNodes({}, "后端离线");
           var info=document.getElementById("atkInfo");
           if(info) info.textContent="后端离线 · 状态数据不可用";
           var codes=document.getElementById("statusCodes");
@@ -1907,7 +1913,7 @@
           brainStateOnline=false;
         }).finally(function(){clearTimeout(healthTimeout); healthRequestPending=false;});
       }
-      function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
+      function login(cb){ renderNodes({}, "节点待检查"); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
 
       // 多目标切换：multi 模式显示 textarea，其余模式显示单行输入
       function onModeChange(){
@@ -2248,7 +2254,24 @@
           var md=document.getElementById("metricDim"); if(md) md.innerText = "--";
           var scEl = document.getElementById("statusCodes");
           if(scEl) scEl.innerText = "-- 无攻击 --";
+          var nml = document.getElementById("nodeMetricLine");
+          if(nml) nml.innerText = "节点 " + online + "/" + totalN + " 在线 · 总请求 " + fmtCount(total);
         }
+      }
+      function setStatusUnavailable(){
+        var info=document.getElementById("atkInfo");
+        if(info) info.textContent="状态接口异常 · 遥测数据不可用";
+        var codes=document.getElementById("statusCodes");
+        if(codes) codes.textContent="-- 状态数据不可用 --";
+        var energy=document.getElementById("metricEnergy");
+        if(energy) energy.textContent="--";
+        var freq=document.getElementById("metricFreq");
+        if(freq) freq.textContent="-- rps";
+        var dim=document.getElementById("metricDim");
+        if(dim) dim.textContent="--";
+        var line=document.getElementById("nodeMetricLine");
+        if(line) line.textContent="状态接口异常 · 遥测数据不可用";
+        lastTotal=-1; rpsCache=0;
       }
       login(function(){
         // 拉真实节点状态(/api/nodes)更新节点列表
@@ -2269,7 +2292,7 @@
           }).catch(function(err){
             if(healthState !== true) return;
             realNodes=[];
-            renderNodes({});
+            renderNodes({}, "节点接口异常");
             if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
           }).finally(function(){clearTimeout(nodesTimeout); nodesRequestPending=false;});
         }, 2000);
@@ -2287,7 +2310,10 @@
             if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
             window.nmlStatusErrorShown=false;
           }).catch(function(err){
-            if(healthState === true && !window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
+            if(healthState === true){
+              setStatusUnavailable();
+              if(!window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
+            }
           }).finally(function(){clearTimeout(statusTimeout); statusRequestPending=false;});
         }, 1000);
       });
