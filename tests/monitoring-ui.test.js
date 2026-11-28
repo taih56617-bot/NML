@@ -37,4 +37,23 @@ assert.equal(element('nodeMetricLine').innerText, '节点 10/10 在线 · 总请
 ctx.nodesApiState = false;
 ctx.updateStatusUI(status);
 assert.equal(element('nodeMetricLine').innerText, '节点数据不可用 · 总请求 0');
-console.log('9 buttons bound; node count states: live zero, pending fallback, unavailable passed');
+
+const logStart = html.indexOf('      function atkPushLog(msg){');
+const logEnd = html.indexOf('      // 真实节点列表', logStart);
+assert(logStart >= 0 && logEnd > logStart);
+const logBox = { children: [], appendChild(node) { this.children.push(node); }, removeChild(node) { this.children.shift(); }, scrollHeight: 0, scrollTop: 0 };
+const logCtx = {
+  Date,
+  document: {
+    getElementById: id => id === 'logBox' ? logBox : null,
+    createElement: tag => ({ tag, children: [], style: {}, appendChild(node) { this.children.push(node); } }),
+    createTextNode: text => ({ text }),
+  },
+};
+vm.createContext(logCtx);
+vm.runInContext(html.slice(logStart, logEnd), logCtx);
+logCtx.atkPushLog('<b style="color:red">提示</b><img src=x onerror=alert(1)>');
+assert.equal(logBox.children.length, 1);
+assert.equal(logBox.children[0].children[1].text, ' 提示<img src=x onerror=alert(1)>');
+assert.equal(logBox.children[0].innerHTML, undefined);
+console.log('9 buttons bound; node count states and plain-text log rendering passed');
