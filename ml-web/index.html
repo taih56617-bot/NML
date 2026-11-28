@@ -2039,6 +2039,22 @@
           if(d && d.error) throw new Error(String(d.error));
           thinking.remove();
           var c=(d&&(d.content||d.reply||""))||"无回复";
+          // A misrouted backend response can embed /api/status JSON in chat text.
+          // Report that integration error instead of presenting telemetry as speech.
+          var raw=typeof c === "string" ? c : JSON.stringify(c);
+          var jsonStart=raw.indexOf('{');
+          var statusReply=false;
+          if(jsonStart >= 0){
+            try {
+              var payload=JSON.parse(raw.slice(jsonStart));
+              statusReply=!!(payload && typeof payload === "object" &&
+                 Object.prototype.hasOwnProperty.call(payload,"nodes_total") &&
+                 Object.prototype.hasOwnProperty.call(payload,"running") &&
+                 Object.prototype.hasOwnProperty.call(payload,"status_codes"));
+            } catch(parseError){}
+          }
+          if(statusReply) throw new Error("聊天接口返回了状态数据，后端回复异常");
+          c=raw;
           addLine("● 大脑：",c,"#d946ef");
           atkPushLog("<span style='color:#d946ef'>● 大脑：</span>"+escHtml(c));
         }).catch(function(err){
