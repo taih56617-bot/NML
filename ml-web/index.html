@@ -2016,15 +2016,35 @@
         var box = document.getElementById("brainChatBox");
         var q = (input && input.value ? input.value.trim() : "");
         if(!q) return;
-        if(box){ var d=document.createElement("div"); d.style.marginBottom="4px"; d.innerHTML="<span style='color:#00ff9d'>▶ 大哥：</span>"+q.replace(/</g,"&lt;"); box.appendChild(d); box.scrollTop=box.scrollHeight; }
+        function addLine(label, content, color){
+          if(!box) return;
+          var line=document.createElement("div");
+          line.style.marginBottom="4px";
+          line.style.whiteSpace="pre-wrap";
+          var prefix=document.createElement("span");
+          prefix.style.color=color;
+          prefix.textContent=label;
+          line.appendChild(prefix);
+          line.appendChild(document.createTextNode(String(content)));
+          box.appendChild(line);
+          box.scrollTop=box.scrollHeight;
+        }
+        addLine("▶ 大哥：",q,"#00ff9d");
         if(input) input.value="";
-        var thinking = document.createElement("div"); thinking.id="brainThinking"; thinking.innerHTML="<span style='color:#5c8aa6'>● 大脑思考中…</span>"; if(box){box.appendChild(thinking);box.scrollTop=box.scrollHeight;}
-        fetch(API+"/api/brain_chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){return r.json();}).then(function(d){
-          var t=document.getElementById("brainThinking"); if(t) t.remove();
+        var thinking = document.createElement("div"); thinking.textContent="● 大脑思考中…"; if(box) box.appendChild(thinking);
+        fetch(API+"/api/brain_chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){
+          if(!r.ok) throw new Error("HTTP "+r.status);
+          return r.json();
+        }).then(function(d){
+          if(d && d.error) throw new Error(String(d.error));
+          thinking.remove();
           var c=(d&&(d.content||d.reply||""))||"无回复";
-          if(box){ var e=document.createElement("div"); e.style.marginBottom="4px"; e.innerHTML="<span style='color:#d946ef'>● 大脑：</span>"+c.replace(/</g,"&lt;").replace(/\n/g,"<br>"); box.appendChild(e); box.scrollTop=box.scrollHeight; }
-          atkPushLog("<span style='color:#d946ef'>● 大脑：</span>"+c.replace(/</g,"&lt;"));
-        }).catch(function(){ var t=document.getElementById("brainThinking"); if(t) t.remove(); if(box){box.innerHTML+="<div style='color:#ff2a5f'>请求异常</div>";} });
+          addLine("● 大脑：",c,"#d946ef");
+          atkPushLog("<span style='color:#d946ef'>● 大脑：</span>"+escHtml(c));
+        }).catch(function(err){
+          thinking.remove();
+          addLine("● 请求异常：",String(err.message||err),"#ff2a5f");
+        });
       }
       function doBrain(){ brainChatSend(); }
 
