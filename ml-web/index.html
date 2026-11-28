@@ -1857,18 +1857,23 @@
 
       var healthState = null;
       var lastNodeSummary = null;
+      var healthRequestPending = false;
       function setBackendBadge(ok, label){
         var el=document.getElementById("backendBadge");
         if(el){ el.textContent=label; el.style.color=ok ? "#00ff9d" : "#ff2a5f"; }
       }
       function checkBackendHealth(){
+        if(healthRequestPending) return;
         if(API === "null"){
           setBackendBadge(false,"请从服务器打开页面");
           if(healthState !== false) atkPushLog("请通过服务器地址打开页面，不能直接打开本地 HTML 文件");
           healthState=false;
           return;
         }
-        fetch(API+"/api/health", {cache:"no-store"}).then(function(r){
+        healthRequestPending=true;
+        var healthController=new AbortController();
+        var healthTimeout=setTimeout(function(){healthController.abort();}, 4000);
+        fetch(API+"/api/health", {cache:"no-store", signal:healthController.signal}).then(function(r){
           if(!r.ok) throw new Error("HTTP "+r.status);
           if((r.headers.get("content-type")||"").indexOf("text/html")>=0) throw new Error("健康接口返回了网页");
           return r.text();
@@ -1887,10 +1892,20 @@
           if(info) info.textContent="后端离线 · 状态数据不可用";
           var codes=document.getElementById("statusCodes");
           if(codes) codes.textContent="-- 后端离线 --";
+          var metricNodes=document.getElementById("metricNodes");
+          if(metricNodes) metricNodes.textContent="--/--";
+          var metricEnergy=document.getElementById("metricEnergy");
+          if(metricEnergy) metricEnergy.textContent="--";
+          var metricFreq=document.getElementById("metricFreq");
+          if(metricFreq) metricFreq.textContent="-- rps";
+          var metricDim=document.getElementById("metricDim");
+          if(metricDim) metricDim.textContent="--";
+          var nodeMetric=document.getElementById("nodeMetricLine");
+          if(nodeMetric) nodeMetric.textContent="后端离线 · 遥测数据不可用";
           var brainBadge=document.getElementById("brainBadge");
           if(brainBadge){ brainBadge.textContent="后端离线"; brainBadge.style.color="#ff2a5f"; }
           brainStateOnline=false;
-        });
+        }).finally(function(){clearTimeout(healthTimeout); healthRequestPending=false;});
       }
       function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
 
@@ -2237,11 +2252,15 @@
       }
       login(function(){
         // 拉真实节点状态(/api/nodes)更新节点列表
+        var nodesRequestPending=false;
         setInterval(function(){
-          if(healthState !== true) return;
-          fetch(API+"/api/nodes", {cache:"no-store"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
+          if(healthState !== true || nodesRequestPending) return;
+          nodesRequestPending=true;
+          var nodesController=new AbortController();
+          var nodesTimeout=setTimeout(function(){nodesController.abort();}, 4000);
+          fetch(API+"/api/nodes", {cache:"no-store", signal:nodesController.signal}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
           if(d && Array.isArray(d.nodes) && healthState === true){
-            var map={}; realNodes=[];
+            var map=Object.create(null); realNodes=[];
             d.nodes.forEach(function(n){ if(n&&n.ip){ realNodes.push({name:n.name||n.ip,ip:n.ip}); map[n.ip]={status:n.status, procs:n.procs, cores:n.cpu_cores, load:n.load1, mem_u:n.mem_used_mb, mem_t:n.mem_total_mb}; } });
             renderNodes(map);
             var summary=nodesOnlineCnt+"/"+nodesTotalCnt;
@@ -2252,20 +2271,24 @@
             realNodes=[];
             renderNodes({});
             if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
-          });
+          }).finally(function(){clearTimeout(nodesTimeout); nodesRequestPending=false;});
         }, 2000);
+        var statusRequestPending=false;
         setInterval(function(){
-          if(healthState !== true) return;
-          fetch(API+"/api/status", {cache:"no-store"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
+          if(healthState !== true || statusRequestPending) return;
+          statusRequestPending=true;
+          var statusController=new AbortController();
+          var statusTimeout=setTimeout(function(){statusController.abort();}, 4000);
+          fetch(API+"/api/status", {cache:"no-store", signal:statusController.signal}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
             if(healthState !== true) return;
             if(!d || typeof d !== "object" || typeof d.running !== "boolean") throw new Error("状态数据格式不正确");
             try { updateStatusUI(d); }
-            catch(err){ atkPushLog("状态显示异常："+String(err.message||err)); return; }
+            catch(err){ throw new Error("状态显示异常："+String(err.message||err)); }
             if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
             window.nmlStatusErrorShown=false;
           }).catch(function(err){
             if(healthState === true && !window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
-          });
+          }).finally(function(){clearTimeout(statusTimeout); statusRequestPending=false;});
         }, 1000);
       });
 
@@ -2311,9 +2334,13 @@
         }
       }
       var brainStateOnline = null;
+      var brainStateRequestPending = false;
       function pollBrainState(){
-        if(healthState !== true) return;
-        fetch(API+"/api/brain_state", {cache:"no-store"}).then(function(r){
+        if(healthState !== true || brainStateRequestPending) return;
+        brainStateRequestPending=true;
+        var brainController=new AbortController();
+        var brainTimeout=setTimeout(function(){brainController.abort();}, 4000);
+        fetch(API+"/api/brain_state", {cache:"no-store", signal:brainController.signal}).then(function(r){
           if(!r.ok) throw new Error("HTTP "+r.status);
           return r.json();
         }).then(function(d){
@@ -2330,7 +2357,7 @@
           if(badge){ badge.textContent="接口异常"; badge.style.color="#ff2a5f"; }
           if(brainStateOnline !== false) atkPushLog("大脑状态接口异常："+String(err.message||err));
           brainStateOnline=false;
-        });
+        }).finally(function(){clearTimeout(brainTimeout); brainStateRequestPending=false;});
       }
       setInterval(pollBrainState, 2500);
       pollBrainState();
