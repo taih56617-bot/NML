@@ -1918,6 +1918,10 @@
           if(metricDim) metricDim.textContent="--";
           var nodeMetric=document.getElementById("nodeMetricLine");
           if(nodeMetric) nodeMetric.textContent="后端离线 · 遥测数据不可用";
+          var stageTitle=document.getElementById("hudStageTitle");
+          if(stageTitle) stageTitle.textContent="后端离线";
+          var stageDesc=document.getElementById("hudStageDesc");
+          if(stageDesc) stageDesc.textContent="等待健康接口恢复";
           var brainBadge=document.getElementById("brainBadge");
           if(brainBadge){ brainBadge.textContent="后端离线"; brainBadge.style.color="#ff2a5f"; }
           brainStateOnline=false;
@@ -2222,7 +2226,7 @@
           var online = (typeof d.nodes_online === "number" && d.nodes_online > 0) ? d.nodes_online : nodesOnlineCnt;
           var totalN = (typeof d.nodes_total === "number" && d.nodes_total > 0) ? d.nodes_total : nodesTotalCnt;
           if (online === 0 && d.running) online = nodesOnlineCnt; // 后端偶尔在攻击初期报 0
-          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = online + "/" + totalN;
+          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = nodesApiState === false ? "--/--" : online + "/" + totalN;
           var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = rps + " rps";
 
           // 成功率 = ok/(ok+fail)
@@ -2259,7 +2263,7 @@
           var online = nodesOnlineCnt || (typeof d.nodes_online === "number" ? d.nodes_online : 0);
           var totalN = nodesTotalCnt || (typeof d.nodes_total === "number" ? d.nodes_total : 0);
           var me=document.getElementById("metricEnergy"); if(me) me.innerText = "0";
-          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = online + "/" + totalN;
+          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = nodesApiState === false ? "--/--" : online + "/" + totalN;
           var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = "0 rps";
           var md=document.getElementById("metricDim"); if(md) md.innerText = "--";
           var scEl = document.getElementById("statusCodes");
@@ -2271,6 +2275,10 @@
       function setStatusUnavailable(){
         var info=document.getElementById("atkInfo");
         if(info) info.textContent="状态接口异常 · 遥测数据不可用";
+        var stageTitle=document.getElementById("hudStageTitle");
+        if(stageTitle) stageTitle.textContent="状态数据不可用";
+        var stageDesc=document.getElementById("hudStageDesc");
+        if(stageDesc) stageDesc.textContent="等待状态接口恢复";
         var codes=document.getElementById("statusCodes");
         if(codes) codes.textContent="-- 状态数据不可用 --";
         var energy=document.getElementById("metricEnergy");
@@ -2305,6 +2313,8 @@
             nodesApiState=false; refreshBackendBadge();
             realNodes=[];
             renderNodes({}, "节点接口异常");
+            var metricNodes=document.getElementById("metricNodes");
+            if(metricNodes) metricNodes.textContent="--/--";
             if(lastNodeSummary!=="error"){ atkPushLog("节点状态读取失败："+String(err.message||err)); lastNodeSummary="error"; }
           }).finally(function(){clearTimeout(nodesTimeout); nodesRequestPending=false;});
         }, 2000);
