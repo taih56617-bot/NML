@@ -654,33 +654,6 @@
 
   <script>
     (function () {
-      var nodesData = [
-        { name: "node-alpha-01", ip: "176.68.149.11", load: 20 },
-        { name: "node-beta-02", ip: "176.68.149.12", load: 25 },
-        { name: "node-gamma-03", ip: "176.68.149.13", load: 18 },
-        { name: "node-delta-04", ip: "176.68.149.14", load: 32 },
-        { name: "node-epsilon-05", ip: "176.68.149.15", load: 24 },
-        { name: "node-zeta-06", ip: "176.68.149.16", load: 29 },
-        { name: "node-eta-07", ip: "176.68.149.17", load: 21 },
-        { name: "node-theta-08", ip: "176.68.149.18", load: 34 },
-        { name: "node-iota-09", ip: "176.68.149.19", load: 23 },
-        { name: "node-kappa-10", ip: "176.68.149.20", load: 28 }
-      ];
-
-      var nodeListEl = document.getElementById("nodeList");
-      for (var i = 0; i < nodesData.length; i++) {
-        var n = nodesData[i];
-        var div = document.createElement("div");
-        div.className = "node-item";
-        div.innerHTML =
-          "<div class='node-top'>" +
-          "<span class='node-name'>● " + n.name + "</span>" +
-          "<span class='node-ip'>" + n.ip + "</span>" +
-          "</div>" +
-          "<div class='node-bar-bg'><div class='node-bar-fill' style='width:" + n.load + "%'></div></div>";
-        nodeListEl.appendChild(div);
-      }
-
       var logBox = document.getElementById("logBox");
       function pushLog(msg) {
         var d = new Date();
@@ -901,18 +874,7 @@
           else pips[g].classList.remove("on");
         }
 
-        var items = document.querySelectorAll(".node-item");
-        var fills = document.querySelectorAll(".node-bar-fill");
-        var activeCount = Math.min(10, Math.round(((idx + 1) / 7) * 10));
-        for (var i = 0; i < items.length; i++) {
-          if (i < activeCount) {
-            items[i].classList.add("active");
-            fills[i].style.width = Math.min(98, nodesData[i].load + idx * 11) + "%";
-          } else {
-            items[i].classList.remove("active");
-            fills[i].style.width = nodesData[i].load + "%";
-          }
-        }
+        // 节点状态只由 /api/nodes 渲染，动画级别不覆盖真实在线状态。
       }
 
       function triggerEvolve() {
@@ -1883,8 +1845,8 @@
           var div = document.createElement("div");
           div.className = "node-item" + (active ? " active" : "");
           div.innerHTML =
-            "<div class='node-top'><span class='node-name'>● " + n.name + "</span><span class='node-ip'>" + n.ip + "</span></div>" +
-            "<div style='font-size:9px;color:" + dot + ";margin-top:2px;'>" + stText + " · " + extra + "</div>" +
+            "<div class='node-top'><span class='node-name'>● " + escHtml(n.name) + "</span><span class='node-ip'>" + escHtml(n.ip) + "</span></div>" +
+            "<div style='font-size:9px;color:" + dot + ";margin-top:2px;'>" + stText + " · " + escHtml(extra) + "</div>" +
             "<div class='node-bar-bg'><div class='node-bar-fill' style='width:" + (active?90:(offline?6:20)) + "%'></div></div>";
           list.appendChild(div);
         }
@@ -1921,6 +1883,10 @@
           setBackendBadge(false,"后端离线");
           realNodes=[];
           renderNodes({});
+          var info=document.getElementById("atkInfo");
+          if(info) info.textContent="后端离线 · 状态数据不可用";
+          var codes=document.getElementById("statusCodes");
+          if(codes) codes.textContent="-- 后端离线 --";
         });
       }
       function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
@@ -2212,8 +2178,6 @@
             }
           }
 
-          var items=document.querySelectorAll("#nodeList .node-item");
-          for(var i=0;i<items.length;i++){ items[i].classList.add("active"); }
         } else {
           var onl = nodesOnlineCnt || 0, ttl = nodesTotalCnt || 0;
           if(!attackStartTs) info.innerHTML = "<span style='color:#00ff9d'>待命 — 未发起攻击</span> · <span style='color:#00f0ff'>节点 "+onl+"/"+ttl+" 在线</span> · <span style='color:#8cc4de'>"+fmtCount(total)+" 请求</span>";
@@ -2230,8 +2194,6 @@
           var md=document.getElementById("metricDim"); if(md) md.innerText = "--";
           var scEl = document.getElementById("statusCodes");
           if(scEl) scEl.innerText = "-- 无攻击 --";
-          var items=document.querySelectorAll("#nodeList .node-item");
-          for(var i=0;i<items.length;i++){ items[i].classList.remove("active"); }
         }
       }
       login(function(){
@@ -2287,7 +2249,7 @@
             var lines = [];
             for(var i=0;i<tools.length;i++){
               var tc = tools[i];
-              lines.push("<span style='color:#00f0ff'>" + (tc.time_str || "") + " " + escHtml(tc.tool || "") + "</span> " + escHtml(tc.args || ""));
+              lines.push("<span style='color:#00f0ff'>" + escHtml(tc.time_str || "") + " " + escHtml(tc.tool || "") + "</span> " + escHtml(tc.args || ""));
             }
             tEl.innerHTML = lines.join("<br>");
           } else {
