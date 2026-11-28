@@ -2224,7 +2224,7 @@
             if(healthState !== true) return;
             if(!d || typeof d !== "object" || typeof d.running !== "boolean") throw new Error("状态数据格式不正确");
             try { updateStatusUI(d); }
-            catch(err){ atkPushLog("状态显示异常："+String(err.message||err)); }
+            catch(err){ atkPushLog("状态显示异常："+String(err.message||err)); return; }
             if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
             window.nmlStatusErrorShown=false;
           }).catch(function(err){
@@ -2281,6 +2281,7 @@
           if(!r.ok) throw new Error("HTTP "+r.status);
           return r.json();
         }).then(function(d){
+          if(healthState !== true) return;
           if(!d || typeof d !== "object" || Array.isArray(d)) throw new Error("大脑状态数据格式不正确");
           renderBrainState(d);
           var badge=document.getElementById("brainBadge");
@@ -2288,6 +2289,7 @@
           if(brainStateOnline === false) atkPushLog("大脑状态接口已恢复");
           brainStateOnline=true;
         }).catch(function(err){
+          if(healthState !== true) return;
           var badge=document.getElementById("brainBadge");
           if(badge){ badge.textContent="接口异常"; badge.style.color="#ff2a5f"; }
           if(brainStateOnline !== false) atkPushLog("大脑状态接口异常："+String(err.message||err));
