@@ -2232,10 +2232,10 @@
           if(descEl) descEl.innerText = "高能等离子电弧 + 反向能量弧与双层微刻度内环";
           var online = nodesOnlineCnt || (typeof d.nodes_online === "number" ? d.nodes_online : 0);
           var totalN = nodesTotalCnt || (typeof d.nodes_total === "number" ? d.nodes_total : 0);
-          document.getElementById("metricEnergy").innerText = "0";
-          document.getElementById("metricNodes").innerText = online + "/" + totalN;
-          document.getElementById("metricFreq").innerText = "0 rps";
-          document.getElementById("metricDim").innerText = "--";
+          var me=document.getElementById("metricEnergy"); if(me) me.innerText = "0";
+          var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = online + "/" + totalN;
+          var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = "0 rps";
+          var md=document.getElementById("metricDim"); if(md) md.innerText = "--";
           var scEl = document.getElementById("statusCodes");
           if(scEl) scEl.innerText = "-- 无攻击 --";
           var items=document.querySelectorAll("#nodeList .node-item");
@@ -2267,7 +2267,8 @@
             if(healthState !== true) return;
             if(window.nmlStatusErrorShown) atkPushLog("状态接口已恢复");
             window.nmlStatusErrorShown=false;
-            updateStatusUI(d);
+            try { updateStatusUI(d); }
+            catch(err){ atkPushLog("状态显示异常："+String(err.message||err)); }
           }).catch(function(err){
             if(healthState === true && !window.nmlStatusErrorShown){ atkPushLog("状态接口异常："+String(err.message||err)); window.nmlStatusErrorShown=true; }
           });
