@@ -3,13 +3,13 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/79e7731d936eb945dcdc182ac801227377b89194/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/6bb4bb8471b8c6828458a0c619b084568c17c827/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
 
 curl --fail --location --silent --show-error "$url" --output "$tmp"
-grep -q '停止扫描请求失败：' "$tmp"
+grep -q 'clearBrainState("大脑状态接口异常")' "$tmp"
 
 test -s "$target"
 cp -p "$target" "$backup"
@@ -26,7 +26,7 @@ cmp -s "$tmp" "$target"
 # A static file server picks up the new page without a restart.
 # Restart only if the running server still serves the previous version.
 page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
-if ! grep -q '停止扫描请求失败：' <<< "$page"; then
+if ! grep -q 'clearBrainState("大脑状态接口异常")' <<< "$page"; then
   systemctl restart nml-server
 fi
 
@@ -43,7 +43,7 @@ if [ "$ready" -ne 1 ]; then
   false
 fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
-grep -q '停止扫描请求失败：' <<< "$page"
+grep -q 'clearBrainState("大脑状态接口异常")' <<< "$page"
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("running"),bool), "状态接口数据格式错误"'
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/nodes | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("nodes"),list), "节点接口数据格式错误"'
 brain_tmp=$(mktemp)
@@ -55,4 +55,4 @@ else
 fi
 rm -f "$brain_tmp"
 trap - ERR
-printf '验证通过：健康、状态、节点接口可用，手机布局、状态反馈及探测按钮修正版已加载；%s。备份：%s\n' "$brain_result" "$backup"
+printf '验证通过：健康、状态、节点接口可用，手机布局和断线清理修正版已加载；%s。备份：%s\n' "$brain_result" "$backup"
