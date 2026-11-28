@@ -1897,7 +1897,8 @@
           if(/^\s*</.test(body)) throw new Error("健康接口返回了网页");
           if(/^\s*[\[{]/.test(body)) {
             var health = JSON.parse(body);
-            if(!health || typeof health !== "object" || Array.isArray(health) || health.ok === false || health.healthy === false || health.status === "error") throw new Error("健康接口报告异常");
+            var healthStatus = health && typeof health.status === "string" ? health.status.toLowerCase() : "";
+            if(!health || typeof health !== "object" || Array.isArray(health) || health.ok === false || health.ok === 0 || health.healthy === false || health.healthy === 0 || /^(error|unhealthy|down|offline|failed)$/.test(healthStatus)) throw new Error("健康接口报告异常");
           }
           if(healthState !== true) atkPushLog("后端健康检查通过："+API);
           healthState = true;
