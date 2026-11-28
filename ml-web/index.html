@@ -1893,6 +1893,7 @@
           return r.text();
         }).then(function(body){
           if(!body.trim()) throw new Error("健康接口返回空内容");
+          if(/^\s*</.test(body)) throw new Error("健康接口返回了网页");
           if(healthState !== true) atkPushLog("后端健康检查通过："+API);
           healthState = true;
           refreshBackendBadge();
@@ -1923,6 +1924,7 @@
           if(stageDesc) stageDesc.textContent="等待健康接口恢复";
           var brainBadge=document.getElementById("brainBadge");
           if(brainBadge){ brainBadge.textContent="后端离线"; brainBadge.style.color="#ff2a5f"; }
+          clearBrainState("后端离线");
           brainStateOnline=false;
         }).finally(function(){clearTimeout(healthTimeout); healthRequestPending=false;});
       }
@@ -2339,6 +2341,18 @@
       function escHtml(s){
         return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
       }
+      function clearBrainState(reason){
+        var goal=document.getElementById("brainCurGoal");
+        var progress=document.getElementById("brainCurProg");
+        var tools=document.getElementById("brainToolHist");
+        var workflow=document.getElementById("brainWorkflow");
+        var count=document.getElementById("brainWfCnt");
+        if(goal) goal.textContent=reason;
+        if(progress) progress.textContent="—";
+        if(tools) tools.textContent="数据不可用";
+        if(workflow) workflow.textContent="数据不可用";
+        if(count) count.textContent="—";
+      }
       function renderBrainState(d){
         if(!d) return;
         var gEl = document.getElementById("brainCurGoal");
@@ -2397,6 +2411,7 @@
           if(healthState !== true) return;
           var badge=document.getElementById("brainBadge");
           if(badge){ badge.textContent="接口异常"; badge.style.color="#ff2a5f"; }
+          clearBrainState("大脑状态接口异常");
           if(brainStateOnline !== false) atkPushLog("大脑状态接口异常："+String(err.message||err));
           brainStateOnline=false;
         }).finally(function(){clearTimeout(brainTimeout); brainStateRequestPending=false;});
