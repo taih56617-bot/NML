@@ -3,13 +3,13 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/16b5ca9098f71d2d74aca273ddf9bb1a7195e8fa/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/3dc0801c4d0e929284710e20d5bd963e9deb5494/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
 
 curl --fail --location --silent --show-error "$url" --output "$tmp"
-grep -q '状态显示异常：' "$tmp"
+grep -q 'NML mobile layout v3' "$tmp"
 test -s "$target"
 cp -p "$target" "$backup"
 
@@ -24,7 +24,7 @@ install -m 0644 "$tmp" "$target"
 # A static file server picks up the new page without a restart.
 # Restart only if the running server still serves the previous version.
 page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
-if ! grep -q '状态显示异常：' <<< "$page"; then
+if ! grep -q 'NML mobile layout v3' <<< "$page"; then
   systemctl restart nml-server
 fi
 
@@ -41,6 +41,6 @@ if [ "$ready" -ne 1 ]; then
   false
 fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
-grep -q '状态显示异常：' <<< "$page"
+grep -q 'NML mobile layout v3' <<< "$page"
 trap - ERR
-printf '验证通过：健康接口可用、首页已加载修正版。备份：%s\n' "$backup"
+printf '验证通过：健康接口可用、手机布局修正版已加载。备份：%s\n' "$backup"
