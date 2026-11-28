@@ -3,14 +3,14 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/811d69d7b0b80df18493ef241e619a222dee273d/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/ba01a934b345be68581f8eb99dd041f8f3d057c2/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
 
 curl --fail --location --silent --show-error "$url" --output "$tmp"
-grep -q '大脑状态接口异常：' "$tmp"
-echo '51884d6c41bbd3553ad10a8c3c8d79e24a1b34b0fb642c8198809149b1ea4792  '"$tmp" | sha256sum --check --status
+grep -q '● 请求异常：' "$tmp"
+echo '67229b2495c45b7c3ae3bbb63dbf0dc9202df6a6b5eddaccb68151af4acd5ff3  '"$tmp" | sha256sum --check --status
 test -s "$target"
 cp -p "$target" "$backup"
 
@@ -21,12 +21,12 @@ restore() {
 }
 trap 'restore' ERR
 install -m 0644 "$tmp" "$target"
-echo '51884d6c41bbd3553ad10a8c3c8d79e24a1b34b0fb642c8198809149b1ea4792  '"$target" | sha256sum --check --status
+echo '67229b2495c45b7c3ae3bbb63dbf0dc9202df6a6b5eddaccb68151af4acd5ff3  '"$target" | sha256sum --check --status
 
 # A static file server picks up the new page without a restart.
 # Restart only if the running server still serves the previous version.
 page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
-if ! grep -q '大脑状态接口异常：' <<< "$page"; then
+if ! grep -q '● 请求异常：' <<< "$page"; then
   systemctl restart nml-server
 fi
 
@@ -43,7 +43,7 @@ if [ "$ready" -ne 1 ]; then
   false
 fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
-grep -q '大脑状态接口异常：' <<< "$page"
+grep -q '● 请求异常：' <<< "$page"
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("running"),bool), "状态接口数据格式错误"'
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/nodes | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("nodes"),list), "节点接口数据格式错误"'
 brain_tmp=$(mktemp)
