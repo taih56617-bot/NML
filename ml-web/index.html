@@ -2254,8 +2254,9 @@
 
         } else {
           var onl = nodesOnlineCnt || 0, ttl = nodesTotalCnt || 0;
-          if(!attackStartTs) info.innerHTML = "<span style='color:#00ff9d'>待命 — 未发起攻击</span> · <span style='color:#00f0ff'>节点 "+onl+"/"+ttl+" 在线</span> · <span style='color:#8cc4de'>"+fmtCount(total)+" 请求</span>";
-          else info.innerHTML = "已停止 · 节点 "+onl+"/"+ttl+" 在线";
+          var nodeSummary = nodesApiState === false ? "节点数据不可用" : "节点 "+onl+"/"+ttl+" 在线";
+          if(!attackStartTs) info.innerHTML = "<span style='color:#00ff9d'>待命 — 未发起攻击</span> · <span style='color:#00f0ff'>"+nodeSummary+"</span> · <span style='color:#8cc4de'>"+fmtCount(total)+" 请求</span>";
+          else info.textContent = "已停止 · "+nodeSummary;
           // 空闲恢复：重置遥测面板为待命态
           lastTotal = -1; rpsCache = 0;
           if(titleEl) titleEl.innerText = "LEVEL 01 / 07 // 等离子脉冲奇点";
@@ -2269,7 +2270,7 @@
           var scEl = document.getElementById("statusCodes");
           if(scEl) scEl.innerText = "-- 无攻击 --";
           var nml = document.getElementById("nodeMetricLine");
-          if(nml) nml.innerText = "节点 " + online + "/" + totalN + " 在线 · 总请求 " + fmtCount(total);
+          if(nml) nml.innerText = (nodesApiState === false ? "节点数据不可用" : "节点 " + online + "/" + totalN + " 在线") + " · 总请求 " + fmtCount(total);
         }
       }
       function setStatusUnavailable(){
