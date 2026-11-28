@@ -602,7 +602,7 @@
       <div class="panel" style="flex: 0.9;">
         <div class="panel-header">
           <span>大脑状态 (BRAIN)</span>
-          <span class="badge" style="color:#d946ef;border-color:#d946ef;">LIVE</span>
+          <span class="badge" id="brainBadge">待检查</span>
         </div>
 
         <div class="param-row" style="margin-bottom:5px;">
@@ -1887,6 +1887,9 @@
           if(info) info.textContent="后端离线 · 状态数据不可用";
           var codes=document.getElementById("statusCodes");
           if(codes) codes.textContent="-- 后端离线 --";
+          var brainBadge=document.getElementById("brainBadge");
+          if(brainBadge){ brainBadge.textContent="后端离线"; brainBadge.style.color="#ff2a5f"; }
+          brainStateOnline=false;
         });
       }
       function login(cb){ renderNodes({}); checkBackendHealth(); setInterval(checkBackendHealth, 5000); cb(); }
@@ -2271,10 +2274,28 @@
           }
         }
       }
-      setInterval(function(){
-        fetch(API+"/api/brain_state").then(function(r){return r.json();}).then(renderBrainState).catch(function(){});
-      }, 2500);
-      fetch(API+"/api/brain_state").then(function(r){return r.json();}).then(renderBrainState).catch(function(){});
+      var brainStateOnline = null;
+      function pollBrainState(){
+        if(healthState !== true) return;
+        fetch(API+"/api/brain_state", {cache:"no-store"}).then(function(r){
+          if(!r.ok) throw new Error("HTTP "+r.status);
+          return r.json();
+        }).then(function(d){
+          if(!d || typeof d !== "object" || Array.isArray(d)) throw new Error("大脑状态数据格式不正确");
+          renderBrainState(d);
+          var badge=document.getElementById("brainBadge");
+          if(badge){ badge.textContent="在线"; badge.style.color="#00ff9d"; }
+          if(brainStateOnline === false) atkPushLog("大脑状态接口已恢复");
+          brainStateOnline=true;
+        }).catch(function(err){
+          var badge=document.getElementById("brainBadge");
+          if(badge){ badge.textContent="接口异常"; badge.style.color="#ff2a5f"; }
+          if(brainStateOnline !== false) atkPushLog("大脑状态接口异常："+String(err.message||err));
+          brainStateOnline=false;
+        });
+      }
+      setInterval(pollBrainState, 2500);
+      pollBrainState();
 
     })();
   </script>
