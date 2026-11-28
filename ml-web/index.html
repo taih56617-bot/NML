@@ -485,7 +485,8 @@
       .node-list { max-height: 280px; flex: none; }
       .node-top { gap: 8px; }
       .node-ip { overflow-wrap: anywhere; text-align: right; }
-      .log-box { flex: none; min-height: 110px; max-height: 220px; overflow-y: auto; font-size: 12px; }
+      .log-box { flex: none; justify-content: flex-start; min-height: 110px; max-height: 220px; overflow-y: auto; font-size: 12px; user-select: text; }
+      .log-box *, .param-box { user-select: text; }
       .canvas-wrapper { flex: none; height: 220px; min-height: 220px; }
       .stage-hud { width: min(100%, 360px); white-space: normal; padding: 7px 10px; }
       .stage-desc { overflow-wrap: anywhere; }
@@ -1894,6 +1895,10 @@
         }).then(function(body){
           if(!body.trim()) throw new Error("健康接口返回空内容");
           if(/^\s*</.test(body)) throw new Error("健康接口返回了网页");
+          if(/^\s*[\[{]/.test(body)) {
+            var health = JSON.parse(body);
+            if(!health || typeof health !== "object" || Array.isArray(health) || health.ok === false || health.healthy === false || health.status === "error") throw new Error("健康接口报告异常");
+          }
           if(healthState !== true) atkPushLog("后端健康检查通过："+API);
           healthState = true;
           refreshBackendBadge();
