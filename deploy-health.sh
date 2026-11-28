@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/main/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/af84115079482f7d316db62347207ecf12dc3fab/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
@@ -20,7 +20,13 @@ restore() {
 }
 trap 'restore' ERR
 install -m 0644 "$tmp" "$target"
-systemctl restart nml-server
+
+# A static file server picks up the new page without a restart.
+# Restart only if the running server still serves the previous version.
+page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
+if ! grep -q 'id="backendBadge"' <<< "$page"; then
+  systemctl restart nml-server
+fi
 
 ready=0
 for attempt in {1..30}; do
