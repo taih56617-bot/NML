@@ -2117,15 +2117,6 @@
           var ips = (d.ips && d.ips.length) ? d.ips.join(",") : "-";
           var svc = (d.services && d.services.length) ? d.services.join(",") : "-";
           atkPushLog("<b style='color:#00ff9d'>探测结果：</b>防护="+pro+" | 防火墙="+fw+" | IP="+ips+" | 服务="+svc);
-          // 探测完自动发起自主攻击(autonomous): 用你填的时长/并发, 大脑自己决策怎么打、打不动自动换招
-          var dur = parseInt(document.getElementById("atkDuration").value)||30;
-          var th  = parseInt(document.getElementById("atkThreads").value)||200;
-          var abody = { mode:"autonomous", method:document.getElementById("atkMethod").value, target:target, port:parseInt(document.getElementById("atkPort").value)||80, duration:dur, threads:th, max_rounds:10 };
-          atkPushLog("<b>自主战役启动：</b>目标="+target+" 每轮时长="+dur+"s 并发="+th);
-          fetch(API+"/api/attack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(abody)}).then(function(r){return r.json();}).then(function(a){
-            if(a && a.ok){ atkPushLog("<b style='color:#00ff9d'>自主攻击已下发</b>，大脑将自动决策/换招"); attackStartTs=Date.now(); }
-            else { atkPushLog("<b style='color:#ff2a5f'>自主攻击下发失败：</b>"+(a&&a.message||JSON.stringify(a))); }
-          }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>自主攻击请求异常</b>"); });
         }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>探测请求异常</b>"); });
       };
 
