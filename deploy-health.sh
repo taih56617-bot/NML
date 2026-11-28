@@ -3,13 +3,13 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/91900143498462413a9f80f80f8c7a3fa78aa7f3/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/8fa04f4fb2082e2e39554194ba1ce2c2ffdd83a0/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
 
 curl --fail --location --silent --show-error "$url" --output "$tmp"
-grep -q 'health.ok === 0' "$tmp"
+grep -q 'nodesApiState === true ? nodesOnlineCnt' "$tmp"
 
 test -s "$target"
 cp -p "$target" "$backup"
@@ -26,7 +26,7 @@ cmp -s "$tmp" "$target"
 # A static file server picks up the new page without a restart.
 # Restart only if the running server still serves the previous version.
 page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
-if ! grep -q 'health.ok === 0' <<< "$page"; then
+if ! grep -q 'nodesApiState === true ? nodesOnlineCnt' <<< "$page"; then
   systemctl restart nml-server
 fi
 
@@ -43,7 +43,7 @@ if [ "$ready" -ne 1 ]; then
   false
 fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
-grep -q 'health.ok === 0' <<< "$page"
+grep -q 'nodesApiState === true ? nodesOnlineCnt' <<< "$page"
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("running"),bool), "状态接口数据格式错误"'
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/nodes | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("nodes"),list), "节点接口数据格式错误"'
 brain_tmp=$(mktemp)
