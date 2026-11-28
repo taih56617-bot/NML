@@ -9,7 +9,7 @@ backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
 
 curl --fail --location --silent --show-error "$url" --output "$tmp"
-grep -q 'clearBrainState("大脑状态接口异常")' "$tmp"
+grep -q 'health.ok === 0' "$tmp"
 
 test -s "$target"
 cp -p "$target" "$backup"
@@ -26,7 +26,7 @@ cmp -s "$tmp" "$target"
 # A static file server picks up the new page without a restart.
 # Restart only if the running server still serves the previous version.
 page=$(curl --silent --max-time 3 http://127.0.0.1:9999/ || true)
-if ! grep -q 'clearBrainState("大脑状态接口异常")' <<< "$page"; then
+if ! grep -q 'health.ok === 0' <<< "$page"; then
   systemctl restart nml-server
 fi
 
@@ -43,7 +43,7 @@ if [ "$ready" -ne 1 ]; then
   false
 fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
-grep -q 'clearBrainState("大脑状态接口异常")' <<< "$page"
+grep -q 'health.ok === 0' <<< "$page"
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("running"),bool), "状态接口数据格式错误"'
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/nodes | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict) and isinstance(d.get("nodes"),list), "节点接口数据格式错误"'
 brain_tmp=$(mktemp)
