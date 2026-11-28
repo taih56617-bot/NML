@@ -2361,7 +2361,7 @@
           if(tools.length){
             var lines = [];
             for(var i=0;i<tools.length;i++){
-              var tc = tools[i];
+              var tc = tools[i] && typeof tools[i] === "object" ? tools[i] : {};
               lines.push("<span style='color:#00f0ff'>" + escHtml(tc.time_str || "") + " " + escHtml(tc.tool || "") + "</span> " + escHtml(tc.args || ""));
             }
             tEl.innerHTML = lines.join("<br>");
