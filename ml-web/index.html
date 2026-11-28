@@ -1818,7 +1818,17 @@
       L7.forEach(function(m){ var o=document.createElement("option"); o.value=m; o.textContent=HAS_B.indexOf(m)>=0?(m+" [B]"):m; og7.appendChild(o); });
       sel.value = "SYN";
 
-      function atkPushLog(msg){ var d=new Date(); var t=d.toTimeString().split(" ")[0]; var lb=document.getElementById("logBox"); var line=document.createElement("div"); line.innerHTML="<span style='color:#00f0ff'>["+t+"]</span> "+msg; lb.appendChild(line); if(lb.children.length>200) lb.removeChild(lb.firstChild); lb.scrollTop=lb.scrollHeight; }
+      function atkPushLog(msg){
+        var d=new Date(), t=d.toTimeString().split(" ")[0];
+        var lb=document.getElementById("logBox"), line=document.createElement("div");
+        var stamp=document.createElement("span"); stamp.style.color="#00f0ff"; stamp.textContent="["+t+"]";
+        line.appendChild(stamp);
+        // 日志含来自接口的文本；仅移除旧的颜色/加粗标记，不解析其余内容为 HTML。
+        line.appendChild(document.createTextNode(" "+String(msg).replace(/<\/?(?:b|span)(?:\s[^>]*)?>/gi,"")));
+        lb.appendChild(line);
+        if(lb.children.length>200) lb.removeChild(lb.firstChild);
+        lb.scrollTop=lb.scrollHeight;
+      }
 
       // 真实节点列表（替换动画里 hardcode 的假数据）
       var realNodes = [];
