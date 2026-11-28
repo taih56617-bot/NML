@@ -22,7 +22,18 @@ trap 'restore' ERR
 install -m 0644 "$tmp" "$target"
 systemctl restart nml-server
 
-curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/api/health >/dev/null
+ready=0
+for attempt in {1..30}; do
+  if curl --fail --silent --max-time 2 http://127.0.0.1:9999/api/health >/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ "$ready" -ne 1 ]; then
+  echo '后端在 30 秒内未通过健康检查' >&2
+  false
+fi
 page=$(curl --fail --silent --show-error --max-time 10 http://127.0.0.1:9999/)
 grep -q 'id="backendBadge"' <<< "$page"
 trap - ERR
