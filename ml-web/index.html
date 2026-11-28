@@ -2221,10 +2221,9 @@
           info.innerHTML = "<b style='color:#00ff9d'>攻击中</b> · <span style='color:#00f0ff'>"+fmtCount(total)+"</span> 请求 · "+rps+" rps"+warnZero;
 
           var me=document.getElementById("metricEnergy"); if(me) me.innerText = fmtCount(total);
-          // 在线数：优先后端 nodes_online；为空/0 时用 /api/nodes 实时统计
-          var online = (typeof d.nodes_online === "number" && d.nodes_online > 0) ? d.nodes_online : nodesOnlineCnt;
-          var totalN = (typeof d.nodes_total === "number" && d.nodes_total > 0) ? d.nodes_total : nodesTotalCnt;
-          if (online === 0 && d.running) online = nodesOnlineCnt; // 后端偶尔在攻击初期报 0
+          // 节点接口一旦已返回，以它的实时列表为准；0/0 也是有效状态。
+          var online = nodesApiState === true ? nodesOnlineCnt : (typeof d.nodes_online === "number" ? d.nodes_online : 0);
+          var totalN = nodesApiState === true ? nodesTotalCnt : (typeof d.nodes_total === "number" ? d.nodes_total : 0);
           var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = nodesApiState === false ? "--/--" : online + "/" + totalN;
           var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = rps + " rps";
 
@@ -2260,8 +2259,8 @@
           lastTotal = -1; rpsCache = 0;
           if(titleEl) titleEl.innerText = "LEVEL 01 / 07 // 等离子脉冲奇点";
           if(descEl) descEl.innerText = "高能等离子电弧 + 反向能量弧与双层微刻度内环";
-          var online = nodesOnlineCnt || (typeof d.nodes_online === "number" ? d.nodes_online : 0);
-          var totalN = nodesTotalCnt || (typeof d.nodes_total === "number" ? d.nodes_total : 0);
+          var online = nodesApiState === true ? nodesOnlineCnt : (typeof d.nodes_online === "number" ? d.nodes_online : 0);
+          var totalN = nodesApiState === true ? nodesTotalCnt : (typeof d.nodes_total === "number" ? d.nodes_total : 0);
           var me=document.getElementById("metricEnergy"); if(me) me.innerText = "0";
           var mn=document.getElementById("metricNodes"); if(mn) mn.innerText = nodesApiState === false ? "--/--" : online + "/" + totalN;
           var mf=document.getElementById("metricFreq"); if(mf) mf.innerText = "0 rps";
