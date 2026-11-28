@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Run on the NML server. Updates only the monitoring frontend file.
 target=/opt/nml-v2/ml-web/index.html
-url=https://raw.githubusercontent.com/taih56617-bot/NML/6bb4bb8471b8c6828458a0c619b084568c17c827/ml-web/index.html
+url=https://raw.githubusercontent.com/taih56617-bot/NML/91900143498462413a9f80f80f8c7a3fa78aa7f3/ml-web/index.html
 tmp=$(mktemp)
 backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
 trap 'rm -f "$tmp"' EXIT
