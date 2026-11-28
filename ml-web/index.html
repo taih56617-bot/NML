@@ -910,16 +910,15 @@
       canvas.onclick = triggerEvolve;
       document.getElementById("btnDevolve").onclick = triggerDevolve;
 
-      document.getElementById("btnReset").onclick = function () {
+      document.getElementById("btnReset").addEventListener("nml:stop-confirmed", function () {
         targetEvo = 0;
         evoVelocity = -2.8;
         bigBang.active = false;
         autoEvolve = false;
-        document.getElementById("btnAuto").innerText = "自动连续进化：关";
         spawnShockwave();
         pushLog("执行坍缩指令，结构收束回 Level 1 奇点内核。");
         updateUI();
-      };
+      });
 
       // btnAuto 只做「发起攻击」，动画绑定已移除（历史遗留 bug：动画覆盖了攻击）。
 
@@ -2043,7 +2042,7 @@
         }).catch(function(){atkPushLog("<b style='color:#ff2a5f'>请求异常</b>");});
       }
 
-      function doStop(){ fetch(API+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); }).then(function(body){ if(body){ try { var d=JSON.parse(body); if(d.error || d.ok === false) throw new Error(String(d.error || d.message || "后端拒绝停止")); } catch(err){ if(err instanceof SyntaxError) throw new Error("停止接口返回无效数据"); throw err; } } attackStartTs=0; atkPushLog("已停止攻击"); var i=0; var iv=setInterval(function(){ var dv=document.getElementById("btnDevolve"); if(dv) dv.click(); i++; if(i>=8){ clearInterval(iv); } },80); }).catch(function(err){atkPushLog("停止请求失败："+String(err.message||err));}); }
+      function doStop(){ fetch(API+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); }).then(function(body){ if(body){ try { var d=JSON.parse(body); if(d.error || d.ok === false) throw new Error(String(d.error || d.message || "后端拒绝停止")); } catch(err){ if(err instanceof SyntaxError) throw new Error("停止接口返回无效数据"); throw err; } } attackStartTs=0; atkPushLog("已停止攻击"); document.getElementById("btnReset").dispatchEvent(new Event("nml:stop-confirmed")); }).catch(function(err){atkPushLog("停止请求失败："+String(err.message||err));}); }
 
       // 大脑对话窗口：输入框 -> 消息列表显示来回，带记忆，大脑真查真做。
       function brainChatSend(){
