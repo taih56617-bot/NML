@@ -2043,7 +2043,7 @@
         }).catch(function(){atkPushLog("<b style='color:#ff2a5f'>请求异常</b>");});
       }
 
-      function doStop(){ fetch(API+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){ attackStartTs=0; atkPushLog("已停止攻击"); var i=0; var iv=setInterval(function(){ var dv=document.getElementById("btnDevolve"); if(dv) dv.click(); i++; if(i>=8){ clearInterval(iv); } },80); }).catch(function(){atkPushLog("停止异常");}); }
+      function doStop(){ fetch(API+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); }).then(function(body){ if(body){ try { var d=JSON.parse(body); if(d.error || d.ok === false) throw new Error(String(d.error || d.message || "后端拒绝停止")); } catch(err){ if(err instanceof SyntaxError) throw new Error("停止接口返回无效数据"); throw err; } } attackStartTs=0; atkPushLog("已停止攻击"); var i=0; var iv=setInterval(function(){ var dv=document.getElementById("btnDevolve"); if(dv) dv.click(); i++; if(i>=8){ clearInterval(iv); } },80); }).catch(function(err){atkPushLog("停止请求失败："+String(err.message||err));}); }
 
       // 大脑对话窗口：输入框 -> 消息列表显示来回，带记忆，大脑真查真做。
       function brainChatSend(){
@@ -2169,8 +2169,9 @@
       document.getElementById("btnStopScan").onclick = function(){
         stopScanPoll();
         atkPushLog("正在停止扫描…");
-        fetch(API+"/api/reflectors/stop_scan",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){return r.json();}).then(function(d){
-          atkPushLog("<b style='color:#00ff9d'>扫描已停止</b>" + (d&&d.stopped ? "（masscan 进程已结束）" : ""));
+        fetch(API+"/api/reflectors/stop_scan",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json();}).then(function(d){
+          if(!d || d.stopped !== true) throw new Error("后端未确认停止");
+          atkPushLog("<b style='color:#00ff9d'>扫描已停止</b>（后端已确认）");
         }).catch(function(){ atkPushLog("<b style='color:#ff2a5f'>停止扫描请求异常</b>"); });
       };
 
